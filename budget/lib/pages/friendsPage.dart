@@ -403,6 +403,38 @@ class _FriendPageState extends State<FriendPage> {
                     ],
                   ),
                 ),
+                // Splitwise style reminder through the share sheet
+                if (balance < -0.004)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                        start: 13, end: 13, bottom: 8),
+                    child: Builder(builder: (boxContext) {
+                      return Button(
+                        label: "Remind " + widget.friend.name,
+                        expandedLayout: true,
+                        color: Theme.of(context).colorScheme.secondaryContainer,
+                        textColor:
+                            Theme.of(context).colorScheme.onSecondaryContainer,
+                        icon: appStateSettings["outlinedIcons"]
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_active_rounded,
+                        onTap: () => shareToClipboard(
+                          "Hi " +
+                              widget.friend.name +
+                              ", just a reminder that you owe me " +
+                              _money(context, -balance) +
+                              (activity.isNotEmpty &&
+                                      activity.first.categoryFk != "0"
+                                  ? " (latest: " +
+                                      activity.first.name.split(" · ").first +
+                                      ")"
+                                  : "") +
+                              ". Thanks!",
+                          context: boxContext,
+                        ),
+                      );
+                    }),
+                  ),
                 if (activity.isEmpty)
                   NoResults(
                       message: "Nothing with " + widget.friend.name + " yet"),

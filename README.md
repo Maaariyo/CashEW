@@ -1,4 +1,6 @@
-<h1 align="center">CashEW</h1>
+<h1 align="center">Cashew - Wise</h1>
+
+<p align="center"><i>CashEW on GitHub</i></p>
 
 <p align="center">
   A community fork of <a href="https://github.com/jameskokoska/Cashew">Cashew</a>, the open source budget tracker,
@@ -186,13 +188,13 @@ cleanly.
 ## Getting the app
 
 **Download the latest APK from [Releases](https://github.com/Maaariyo/CashEW/releases/latest).**
-Pick `CashEW-…-arm64-v8a.apk` for almost any phone made after 2017, or `CashEW-…-universal.apk`
+Pick `Cashew-Wise-…-arm64-v8a.apk` for almost any phone made after 2017, or `Cashew-Wise-…-universal.apk`
 if unsure. `SHA256SUMS.txt` lists the checksums.
 
 To publish a new release: *Actions → Build → Run workflow*, enter a tag such as `v5.4.3-ew.2` and
 run it (or push a tag starting with `v`). The workflow builds the APKs, creates the tag and attaches
 the APKs to a release with the notes from `.github/release-notes.md`. Every other push still builds the APKs as a workflow artifact
-(`cashew-ew-apk`).
+(`cashew-wise-apk`).
 
 > **Signing:** unless the `KEYSTORE_*` secrets below are set, each CI run is signed with a new
 > throwaway key, so a newer APK will not install over an older one. Set up a signing key before

@@ -88,7 +88,8 @@ Future<List<Transaction>> loadFriendActivity(String objectivePk) {
 }
 
 // Records a shared expense: your share as a normal expense (also added to the
-// active trip) and each friend's part linked to their loan
+// active trip) and each friend's part linked to their loan, in one database
+// transaction
 Future recordSplitExpense({
   required String description,
   required String payerId,
@@ -100,51 +101,54 @@ Future recordSplitExpense({
   required String walletPk,
   required DateTime date,
 }) async {
-  String payerName = friendNames[payerId] ?? "";
-  if (plan.myShare > 0) {
-    Budget? trip = await getActiveTripForNewTransaction();
-    await database.createOrUpdateTransaction(
-      insert: true,
-      Transaction(
-        transactionPk: "-1",
-        name: description,
-        amount: -plan.myShare,
-        note: note,
-        categoryFk: categoryPk,
-        subCategoryFk: subCategoryPk,
-        walletFk: walletPk,
-        dateCreated: date,
-        income: false,
-        paid: true,
-        skipPaid: false,
-        sharedReferenceBudgetPk: trip?.budgetPk,
-      ),
-    );
-  }
-  int second = 1;
-  for (MapEntry<String, double> entry in plan.friendAmounts.entries) {
-    String name = friendNames[entry.key] ?? "";
-    await database.createOrUpdateTransaction(
-      insert: true,
-      Transaction(
-        transactionPk: "-1",
-        name: entry.value < 0
-            ? description + " · " + name + "'s share"
-            : description + " · paid by " + payerName,
-        amount: entry.value,
-        note: note,
-        categoryFk: categoryPk,
-        subCategoryFk: subCategoryPk,
-        walletFk: walletPk,
-        // Keeps a stable order in lists
-        dateCreated: date.add(Duration(seconds: second++)),
-        income: entry.value > 0,
-        paid: true,
-        skipPaid: false,
-        objectiveLoanFk: entry.key,
-      ),
-    );
-  }
+  // All or nothing, so a split is never half recorded
+  await database.transaction(() async {
+    String payerName = friendNames[payerId] ?? "";
+    if (plan.myShare > 0) {
+      Budget? trip = await getActiveTripForNewTransaction();
+      await database.createOrUpdateTransaction(
+        insert: true,
+        Transaction(
+          transactionPk: "-1",
+          name: description,
+          amount: -plan.myShare,
+          note: note,
+          categoryFk: categoryPk,
+          subCategoryFk: subCategoryPk,
+          walletFk: walletPk,
+          dateCreated: date,
+          income: false,
+          paid: true,
+          skipPaid: false,
+          sharedReferenceBudgetPk: trip?.budgetPk,
+        ),
+      );
+    }
+    int second = 1;
+    for (MapEntry<String, double> entry in plan.friendAmounts.entries) {
+      String name = friendNames[entry.key] ?? "";
+      await database.createOrUpdateTransaction(
+        insert: true,
+        Transaction(
+          transactionPk: "-1",
+          name: entry.value < 0
+              ? description + " · " + name + "'s share"
+              : description + " · paid by " + payerName,
+          amount: entry.value,
+          note: note,
+          categoryFk: categoryPk,
+          subCategoryFk: subCategoryPk,
+          walletFk: walletPk,
+          // Keeps a stable order in lists
+          dateCreated: date.add(Duration(seconds: second++)),
+          income: entry.value > 0,
+          paid: true,
+          skipPaid: false,
+          objectiveLoanFk: entry.key,
+        ),
+      );
+    }
+  });
 }
 
 // A repayment between you and a friend. Positive when they paid you,

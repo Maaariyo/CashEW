@@ -1,13 +1,13 @@
-CashEW is an open source fork of [Cashew](https://github.com/jameskokoska/Cashew) with every Cashew Pro feature unlocked, the Boho Glass / Boho Night design, Insights (month-to-date comparison, projections and undetected recurring payments), Quick Add (log a transaction by typing "250 taxi yesterday"), Friends & splits (Splitwise-style shared expenses and balances), Trek & Travel trips and copyable daily expense logs. See the [README](https://github.com/Maaariyo/CashEW#readme) for details.
+Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jameskokoska/Cashew) with every Cashew Pro feature unlocked, the Boho Glass / Boho Night design, Insights (month-to-date comparison, projections and undetected recurring payments), Quick Add (log a transaction by typing "250 taxi yesterday"), Friends & splits (Splitwise-style shared expenses and balances), Trek & Travel trips and copyable daily expense logs. See the [README](https://github.com/Maaariyo/CashEW#readme) for details.
 
 ## Which file to download
 
 | File | For |
 |---|---|
-| `CashEW-…-arm64-v8a.apk` | Almost every Android phone from 2017 onwards. **Pick this one if unsure.** |
-| `CashEW-…-armeabi-v7a.apk` | Older 32-bit phones |
-| `CashEW-…-x86_64.apk` | Emulators and Chromebooks |
-| `CashEW-…-universal.apk` | Any device (larger download) |
+| `Cashew-Wise-…-arm64-v8a.apk` | Almost every Android phone from 2017 onwards. **Pick this one if unsure.** |
+| `Cashew-Wise-…-armeabi-v7a.apk` | Older 32-bit phones |
+| `Cashew-Wise-…-x86_64.apk` | Emulators and Chromebooks |
+| `Cashew-Wise-…-universal.apk` | Any device (larger download) |
 | `SHA256SUMS.txt` | Checksums to verify the download |
 
 ## Installing
