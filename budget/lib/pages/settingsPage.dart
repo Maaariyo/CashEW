@@ -10,6 +10,7 @@ import 'package:budget/pages/dailyLogPage.dart';
 import 'package:budget/pages/trekTravelPage.dart';
 import 'package:budget/pages/insightsPage.dart';
 import 'package:budget/pages/quickAddPage.dart';
+import 'package:budget/pages/friendsPage.dart';
 import 'package:budget/pages/editObjectivesPage.dart';
 import 'package:budget/pages/homePage/homePageNetWorth.dart';
 import 'package:budget/pages/objectivesListPage.dart';
@@ -343,6 +344,32 @@ class MorePages extends StatelessWidget {
                     icon: appStateSettings["outlinedIcons"]
                         ? Icons.bolt_outlined
                         : Icons.bolt_rounded,
+                    isOutlined: true,
+                  ),
+                ),
+              ],
+            ),
+          if (hasSideNavigation == false)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Expanded(
+                  child: SettingsContainerOpenPage(
+                    openPage: FriendsPage(),
+                    title: "Friends",
+                    icon: appStateSettings["outlinedIcons"]
+                        ? Icons.group_outlined
+                        : Icons.group_rounded,
+                    isOutlined: true,
+                  ),
+                ),
+                Expanded(
+                  child: SettingsContainerOpenPage(
+                    openPage: BillSplitter(),
+                    title: "bill-splitter".tr(),
+                    icon: appStateSettings["outlinedIcons"]
+                        ? Icons.receipt_outlined
+                        : Icons.receipt_rounded,
                     isOutlined: true,
                   ),
                 ),

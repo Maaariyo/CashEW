@@ -43,10 +43,13 @@ Future<InsightsReport> loadInsights(AllWallets allWallets,
         title: t.name,
         categoryPk: t.categoryFk,
         categoryName: categoryNames[t.categoryFk] ?? "",
-        // Not spending: transfers, corrections, loans and unpaid entries
+        // Not spending: transfers, corrections, lending and borrowing
+        // (including friends' shares of split expenses) and unpaid entries.
+        // Budgets exclude loan linked transactions the same way
         isTransfer: t.categoryFk == balanceCorrectionCategoryPk ||
             t.type == TransactionSpecialType.credit ||
             t.type == TransactionSpecialType.debt ||
+            t.objectiveLoanFk != null ||
             t.paid == false,
         isTracked: t.type != null,
         walletPk: t.walletFk,

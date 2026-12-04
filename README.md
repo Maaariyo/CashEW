@@ -104,6 +104,32 @@ The field stays open so you can log several in a row.
 |---|---|---|---|
 | ![](docs/screenshots/insights.jpg) | ![](docs/screenshots/insights-recurring.jpg) | ![](docs/screenshots/quick-add.jpg) | ![](docs/screenshots/night-insights.jpg) |
 
+## Friends & splits
+
+*More Actions → Friends*, Splitwise-style shared expenses, built clean-room from Splitwise's public
+behaviour (no Splitwise code). It runs on Cashew's own per-person long-term loans, so it needs no
+database change and everything stays connected.
+
+- **Friends** with a running balance each ("owes you", "you owe", "settled up") and an overall
+  "You are owed / You owe" summary.
+- **Add expense**: description, amount, who paid (you or a friend), who it's split between, and how:
+  **equally, exact amounts, percentages or shares**. Shares are cent-exact (leftover cents are
+  assigned deterministically) and the preview shows who owes whom before you save.
+- **What gets recorded:** your own share is a normal expense (it counts in budgets, Insights and the
+  active trip). What a friend owes you, or what you owe a friend who paid, is linked to that friend's
+  loan, which budgets and Insights don't count as your spending, exactly like Cashew's loans.
+- **Settle up** records a repayment either way as a balance correction linked to the friend, so it's
+  neither income nor spending.
+- **Connected:** friends are Cashew per-person loans, so they also appear under *Loans → Long Term*
+  (and the Bill Splitter's names). Each friend page has their full activity and a link to the loan.
+
+Only balances that involve you are tracked: if a friend pays for something you're not part of,
+nothing changes for you. Debt simplification between other people isn't needed for that reason.
+
+| Friends | Add expense | Friend | In Cashew's Loans |
+|---|---|---|---|
+| ![](docs/screenshots/friends.jpg) | ![](docs/screenshots/split-expense.jpg) | ![](docs/screenshots/friend-page.jpg) | ![](docs/screenshots/friends-in-loans.jpg) |
+
 ## Trek & Travel
 
 *More Actions → Trek & Travel.* A trip has its own book of expenses, but every transaction in it is a
