@@ -177,3 +177,30 @@ FriendBalances totalBalances(Iterable<double> balances) {
   }
   return FriendBalances(owedToYou: owedToYou, youOwe: youOwe);
 }
+
+// Finds the friend each typed name refers to, ignoring case: the full name,
+// else a first name only one friend has. Null for a name that matches no one
+// or more than one friend. friends maps id -> name
+Map<String, String?> matchFriendNames(
+    List<String> names, Map<String, String> friends) {
+  String clean(String s) =>
+      s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  Map<String, String?> result = {};
+  for (String name in names) {
+    String wanted = clean(name);
+    List<String> full = [
+      for (MapEntry<String, String> f in friends.entries)
+        if (clean(f.value) == wanted) f.key
+    ];
+    List<String> first = [
+      for (MapEntry<String, String> f in friends.entries)
+        if (clean(f.value).split(' ').first == wanted) f.key
+    ];
+    result[name] = full.length == 1
+        ? full.first
+        : full.isEmpty && first.length == 1
+            ? first.first
+            : null;
+  }
+  return result;
+}

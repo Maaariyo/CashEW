@@ -71,7 +71,10 @@ your data or the app's state. Two skins ship today:
 *what* you spent; Insights shows what changed and what's coming:
 
 - **This month**: spending from the 1st until today, compared with the same point last month (a fair
-  comparison mid-month), plus a projection of the month's total at the current pace.
+  comparison mid-month), plus a projection of the month's total at the current pace. Subscriptions
+  and unusually large one-off purchases (rent, a laptop, flights: at least 8× your typical spend and
+  above the 95th percentile of earlier months) are counted once instead of being multiplied out, so
+  paying rent on the 1st doesn't project a 30× month.
 - **Biggest changes**: the categories that went up or down most against the same point last month.
 - **Looks recurring**: payments with the same title, a steady amount and a weekly, fortnightly or
   monthly rhythm that aren't tracked as subscriptions yet. *Track* opens a subscription pre-filled
@@ -96,11 +99,16 @@ line. A preview shows exactly what will be saved.
 | `1,299 shoes 12 nov` | 12 November; dates in the future mean last year |
 | `60 tea on 5th`, `300 cab 3 days ago` | Day of this month, or days back |
 | `80 coffee #dining` | Category Dining |
+| `900 dinner with @riya and @aman` | Split equally between you, Riya and Aman, you paid (see Friends) |
 
 Amounts can include ₹, $, €, £, "rs" or "/-". Without a `#category`, Quick Add uses the category of
 titles you've used before (the same learning Cashew uses when you type a title) and otherwise asks
 when you add it. It uses your selected wallet and adds expenses to the active Trek & Travel trip.
 The field stays open so you can log several in a row.
+
+`@names` match your friends by full name (`@Riya_Sharma`) or by a first name only one friend has.
+Unknown or ambiguous names are blocked, never guessed or created, so a typo can't put money on the
+wrong person. Splits are saved exactly like *Friends → Add expense*.
 
 | Insights | Looks recurring | Quick Add | Dark |
 |---|---|---|---|
@@ -116,7 +124,9 @@ database change and everything stays connected.
   "You are owed / You owe" summary.
 - **Add expense**: description, amount, who paid (you or a friend), who it's split between, and how:
   **equally, exact amounts, percentages or shares**. Shares are cent-exact (leftover cents are
-  assigned deterministically) and the preview shows who owes whom before you save.
+  assigned deterministically) and the preview shows who owes whom before you save. Each split method
+  keeps its own numbers, so switching from exact amounts to percentages starts blank instead of
+  reading 60 as 60%; a blank shares box counts as 1 share.
 - **What gets recorded:** your own share is a normal expense (it counts in budgets, Insights and the
   active trip). What a friend owes you, or what you owe a friend who paid, is linked to that friend's
   loan, which budgets and Insights don't count as your spending, exactly like Cashew's loans.
@@ -139,8 +149,10 @@ normal transaction, so it still shows up in your wallets, the transactions list 
 
 - **Plan a trip** with a name, dates and a trip budget, or turn an existing "added transactions only"
   budget into a trip.
-- While a trip is **active**, the Add Transaction page puts new transactions on it automatically
-  (change the budget chip to opt out). It stops after the trip's end date; *Pause* stops it earlier.
+- While a trip is **active**, the Add Transaction page puts new expenses on it automatically
+  (change the budget chip to opt out). Switching the transaction to income, a loan or a
+  subscription takes the automatically picked trip off again. It stops after the trip's end date;
+  *Pause* stops it earlier.
 - Each trip shows Cashew's budget card (tap it for categories, history and spending graphs) and has
   its own **Daily log**.
 - Under the hood a trip is a budget that only counts transactions added to it. The list of trips is

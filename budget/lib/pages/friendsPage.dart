@@ -41,6 +41,13 @@ String _money(BuildContext context, double amount) =>
 
 Future<Objective?> openAddFriendPopup(BuildContext context) async {
   String name = "";
+  // Let go of the text field before the popup closes, so focus doesn't stay
+  // on a removed field ("RenderBox was not laid out" on the next tap)
+  void submit() {
+    minimizeKeyboard(context);
+    popRoute(context, true);
+  }
+
   dynamic result = await openPopup(
     context,
     title: "Add a friend",
@@ -52,13 +59,16 @@ Future<Objective?> openAddFriendPopup(BuildContext context) async {
         padding: EdgeInsetsDirectional.zero,
         textCapitalization: TextCapitalization.words,
         onChanged: (value) => name = value,
-        onSubmitted: (_) => popRoute(context, true),
+        onSubmitted: (_) => submit(),
       ),
     ),
     onSubmitLabel: "Add",
-    onSubmit: () => popRoute(context, true),
+    onSubmit: submit,
     onCancelLabel: "cancel".tr(),
-    onCancel: () => popRoute(context),
+    onCancel: () {
+      minimizeKeyboard(context);
+      popRoute(context);
+    },
   );
   if (result != true || name.trim() == "") return null;
   return await addFriend(name);
@@ -513,7 +523,10 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
     if (widget.initialFriend != null) widget.initialFriend!.objectivePk
   ];
   SplitMethod method = SplitMethod.equally;
-  Map<String, String> values = {};
+  // Typed numbers per split method, so switching Exact -> Percent doesn't
+  // reuse amounts as percentages
+  Map<SplitMethod, Map<String, String>> valuesByMethod = {};
+  Map<String, String> get values => valuesByMethod[method] ??= {};
   DateTime date = DateTime.now();
   TransactionCategory? category;
   TransactionCategory? subCategory;
@@ -551,11 +564,17 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
         method: method,
         participants: [
           for (String id in orderedParticipants)
-            SplitParticipant(id,
-                value: double.tryParse(values[id]?.trim() ?? "") ?? 0)
+            SplitParticipant(id, value: valueFor(id))
         ],
         decimals: wallet?.decimals ?? 2,
       );
+
+  // A blank shares box counts as 1 share; blanks elsewhere count as 0
+  double valueFor(String id) {
+    String text = values[id]?.trim() ?? "";
+    if (text == "" && method == SplitMethod.shares) return 1;
+    return double.tryParse(text.replaceAll(",", "")) ?? 0;
+  }
 
   String methodLabel(SplitMethod m) => m == SplitMethod.equally
       ? "Equally"
@@ -727,7 +746,7 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
                         ? (id == splitMeId ? " pay" : " pays")
                         : method == SplitMethod.percent
                             ? " %"
-                            : " shares"),
+                            : " shares (blank = 1)"),
                 initialValue: values[id],
                 numbersOnly: true,
                 keyboardType: TextInputType.numberWithOptions(decimal: true),

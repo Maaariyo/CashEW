@@ -152,4 +152,24 @@ void main() {
     expect(balances.youOwe, 120);
     expect(balances.net, 230);
   });
+
+  test('typed names match friends by full name or a unique first name', () {
+    Map<String, String> friends = {
+      "a": "Riya Sharma",
+      "b": "Aman",
+      "c": "Riya Kapoor",
+      "d": "aman",
+    };
+    Map<String, String?> matched = matchFriendNames(
+        ["riya sharma", "RIYA", "Neha", "Riya  Kapoor", "aman"], friends);
+    expect(matched["riya sharma"], "a");
+    // Two Riyas, so a first name alone is ambiguous
+    expect(matched["RIYA"], null);
+    expect(matched["Neha"], null);
+    expect(matched["Riya  Kapoor"], "c");
+    // Two friends both called Aman
+    expect(matched["aman"], null);
+    expect(matchFriendNames(["kapoor"], friends)["kapoor"], null);
+    expect(matchFriendNames(["sam"], {"x": "Sam Lee"})["sam"], "x");
+  });
 }

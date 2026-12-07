@@ -43,9 +43,13 @@ class MonthComparison {
     required this.spentLastMonth,
     required this.daysElapsed,
     required this.daysInMonth,
+    this.fixedThisPeriod = 0,
   });
   // This month so far, and last month up to the same day
   final double spentThisPeriod;
+  // Part of this month's spending that won't repeat at a daily pace:
+  // subscriptions/repeating payments and unusually large one-off purchases
+  final double fixedThisPeriod;
   final double spentLastPeriod;
   final double spentLastMonth;
   final int daysElapsed;
@@ -56,8 +60,13 @@ class MonthComparison {
       ? null
       : (spentThisPeriod - spentLastPeriod) / spentLastPeriod * 100;
 
-  double get projectedMonthTotal =>
-      daysElapsed <= 0 ? 0 : spentThisPeriod / daysElapsed * daysInMonth;
+  // Fixed and one-off spending counted once, everyday spending extrapolated
+  // to the end of the month
+  double get projectedMonthTotal {
+    if (daysElapsed <= 0) return 0;
+    double fixed = fixedThisPeriod.clamp(0, spentThisPeriod).toDouble();
+    return fixed + (spentThisPeriod - fixed) / daysElapsed * daysInMonth;
+  }
 }
 
 class CategoryChange {
@@ -149,6 +158,43 @@ DateTime addMonthsClamped(DateTime date, int months) {
   return DateTime(year, month, day, date.hour, date.minute, date.second);
 }
 
+double median(List<double> values) {
+  if (values.isEmpty) return 0;
+  List<double> sorted = [...values]..sort();
+  int middle = sorted.length ~/ 2;
+  return sorted.length.isOdd
+      ? sorted[middle]
+      : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+// Nearest-rank percentile, p between 0 and 100
+double percentile(List<double> values, double p) {
+  if (values.isEmpty) return 0;
+  List<double> sorted = [...values]..sort();
+  int rank = (p / 100 * sorted.length).ceil().clamp(1, sorted.length);
+  return sorted[rank - 1];
+}
+
+// Smallest amount that counts as an unusually large one-off purchase (rent,
+// a laptop, flights), judged against earlier months when there are enough of
+// them, otherwise against this month. Null when there is too little data
+double? oneOffThreshold(
+    List<InsightTransaction> history, List<InsightTransaction> thisPeriod) {
+  List<double> amounts(List<InsightTransaction> list) => [
+        for (InsightTransaction t in list)
+          if (t.isTracked == false) t.spent
+      ];
+  List<double> past = amounts(history);
+  if (past.length >= 10) {
+    double threshold = 8 * median(past);
+    double p95 = percentile(past, 95);
+    return threshold > p95 ? threshold : p95;
+  }
+  List<double> current = amounts(thisPeriod);
+  if (current.length >= 3) return 8 * median(current);
+  return null;
+}
+
 String normalizeTitle(String title) =>
     title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -194,6 +240,11 @@ InsightsReport buildInsights(List<InsightTransaction> transactions,
   double sum(Iterable<InsightTransaction> list) =>
       list.fold(0, (total, t) => total + t.spent);
 
+  double? threshold = oneOffThreshold(
+      expenses.where((t) => t.date.isBefore(monthStart)).toList(), thisPeriod);
+  double fixedThisPeriod = sum(thisPeriod.where(
+      (t) => t.isTracked || (threshold != null && t.spent >= threshold)));
+
   MonthComparison month = MonthComparison(
     spentThisPeriod: sum(thisPeriod),
     spentLastPeriod: sum(lastPeriod),
@@ -201,6 +252,7 @@ InsightsReport buildInsights(List<InsightTransaction> transactions,
         t.date.isBefore(monthStart) && !t.date.isBefore(lastMonthStart))),
     daysElapsed: now.day,
     daysInMonth: daysInMonth(now.year, now.month),
+    fixedThisPeriod: fixedThisPeriod,
   );
 
   // Category changes

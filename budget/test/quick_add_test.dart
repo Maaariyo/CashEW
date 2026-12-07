@@ -81,4 +81,19 @@ void main() {
     expect(entry.title, "Coffee");
     expect(parse("120 movie #eating_out").category, "eating out");
   });
+
+  test('@names split with friends', () {
+    QuickAddEntry entry = parse("900 dinner with @riya and @Aman yesterday");
+    expect(entry.amount, 900);
+    expect(entry.title, "Dinner");
+    expect(entry.mentions, ["riya", "Aman"]);
+    expect(entry.isSplit, true);
+    expect(entry.date, DateTime(2026, 11, 16));
+    expect(parse("450 cab @Riya_Sharma, @riya_sharma #travel").mentions,
+        ["Riya Sharma"]);
+    expect(parse("450 cab @Riya_Sharma #travel").category, "travel");
+    expect(parse("60 tea at the station @aman").title, "Tea at the station");
+    expect(parse("250 taxi").isSplit, false);
+    expect(parse("80 snacks @").mentions, []);
+  });
 }

@@ -217,6 +217,11 @@ class MonthInsightCard extends StatelessWidget {
             text: "At this pace: about " +
                 money(context, month.projectedMonthTotal) +
                 " by the end of the month" +
+                (month.fixedThisPeriod > 0
+                    ? ", counting " +
+                        money(context, month.fixedThisPeriod) +
+                        " of subscriptions and one-off purchases only once"
+                    : "") +
                 (month.spentLastMonth > 0
                     ? " (last month: " +
                         money(context, month.spentLastMonth) +

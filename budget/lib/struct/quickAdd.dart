@@ -8,6 +8,8 @@
 //   1,299 shoes 12 nov         12 November (last year if that's in the future)
 //   2 coffees 120              120: a number marked as money (₹, \$, k, decimals)
 //                              wins, otherwise the largest one
+//   900 dinner @riya @aman     split equally between you, Riya and Aman, you
+//                              paid (Friends)
 //
 // Pure Dart so it can be unit tested.
 
@@ -18,6 +20,7 @@ class QuickAddEntry {
     required this.title,
     required this.date,
     required this.category,
+    this.mentions = const [],
   });
   // Positive, null when no amount was found
   final double? amount;
@@ -27,6 +30,10 @@ class QuickAddEntry {
   final DateTime? date;
   // From a #hashtag
   final String? category;
+  // Friends to split with, from @names in the order typed, without duplicates
+  final List<String> mentions;
+
+  bool get isSplit => mentions.isNotEmpty;
 
   // Signed as Cashew stores it
   double? get signedAmount =>
@@ -46,6 +53,8 @@ const List<String> _incomeWords = [
 ];
 
 const List<String> _fillerWords = ["for", "on", "at", "spent", "paid"];
+
+const List<String> _mentionJoinWords = ["with", "w/", "and", "&", "+"];
 
 const Map<String, int> _months = {
   "jan": 1,
@@ -187,6 +196,35 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
     }
   }
 
+  // Friends to split with: "@riya", "@Riya_Sharma" for a full name.
+  // "with"/"and" right before a name goes too: "dinner with @riya and @aman"
+  // is titled "Dinner"
+  List<String> mentions = [];
+  int m = tokens.length - 1;
+  while (m >= 0) {
+    if (tokens[m].startsWith("@") && tokens[m].length > 1) {
+      String name = tokens[m]
+          .substring(1)
+          .replaceAll("_", " ")
+          .replaceAll(RegExp(r'[,.;:!?]+$'), "")
+          .trim();
+      tokens.removeAt(m);
+      while (m - 1 >= 0 &&
+          _mentionJoinWords.contains(tokens[m - 1].toLowerCase())) {
+        tokens.removeAt(m - 1);
+        m--;
+      }
+      if (name != "") mentions.insert(0, name);
+    }
+    m--;
+  }
+  // Keep the first spelling of each name
+  List<String> uniqueMentions = [];
+  for (String name in mentions) {
+    if (!uniqueMentions.any((seen) => seen.toLowerCase() == name.toLowerCase()))
+      uniqueMentions.add(name);
+  }
+
   // Amount: the first number marked as money (sign, currency, k or
   // decimals), otherwise the largest number, since a quantity such as
   // "2 coffees 120" is smaller than its price
@@ -234,6 +272,7 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
     title: title,
     date: date,
     category: category,
+    mentions: uniqueMentions,
   );
 }
 

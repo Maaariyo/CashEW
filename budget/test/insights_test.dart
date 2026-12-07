@@ -42,6 +42,53 @@ void main() {
     expect(report.month.projectedMonthTotal, closeTo(300 / 17 * 30, 0.001));
   });
 
+  test('one-off purchases and subscriptions are not extrapolated', () {
+    List<InsightTransaction> history = [
+      // A normal few months: small everyday spending plus rent
+      for (int month = 6; month <= 10; month++) ...[
+        for (int day = 1; day <= 28; day += 3)
+          expense(DateTime(2026, month, day), 10 + day.toDouble()),
+        expense(DateTime(2026, month, 1), 1500, title: "Rent"),
+      ],
+    ];
+    InsightsReport report = buildInsights([
+      ...history,
+      expense(DateTime(2026, 11, 1), 1500, title: "Rent"),
+      expense(DateTime(2026, 11, 3), 15, tracked: true, title: "Music"),
+      expense(DateTime(2026, 11, 4), 20),
+      expense(DateTime(2026, 11, 10), 30),
+      expense(DateTime(2026, 11, 16), 35),
+    ], now: now);
+    expect(report.month.spentThisPeriod, 1600);
+    expect(report.month.fixedThisPeriod, 1515);
+    // 1515 counted once, 85 over 17 days extrapolated to 30
+    expect(
+        report.month.projectedMonthTotal, closeTo(1515 + 85 / 17 * 30, 0.001));
+  });
+
+  test('one-off threshold falls back to this month, then to nothing', () {
+    expect(oneOffThreshold([], [expense(now, 900)]), null);
+    expect(
+        oneOffThreshold(
+            [], [expense(now, 10), expense(now, 20), expense(now, 2000)]),
+        160);
+    expect(median([3, 1, 2]), 2);
+    expect(median([4, 1, 2, 3]), 2.5);
+    expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+  });
+
+  test('projection never drops below what was already spent', () {
+    MonthComparison month = MonthComparison(
+      spentThisPeriod: 100,
+      spentLastPeriod: 0,
+      spentLastMonth: 0,
+      daysElapsed: 30,
+      daysInMonth: 30,
+      fixedThisPeriod: 500,
+    );
+    expect(month.projectedMonthTotal, 100);
+  });
+
   test('no comparison without last month', () {
     InsightsReport report =
         buildInsights([expense(DateTime(2026, 11, 2), 100)], now: now);

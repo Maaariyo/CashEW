@@ -152,6 +152,10 @@ class _AddTransactionPageState extends State<AddTransactionPage>
   String? selectedObjectiveLoanPk;
   String? selectedBudgetPk;
   Budget? selectedBudget;
+  // True while selectedBudget is the active trip that was picked
+  // automatically (not by the user), so it can be dropped again when the
+  // transaction stops being an everyday expense
+  bool budgetAutoSelectedByTrip = false;
   bool selectedPaid = true;
   bool selectedBudgetIsShared = false;
   String selectedWalletPk = appStateSettings["selectedWalletPk"];
@@ -253,6 +257,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
   void setSelectedType(String type) {
     setState(() {
       selectedType = transactionTypeDisplayToEnum[type];
+      if (selectedType != null) clearAutoSelectedTrip();
       if (selectedType == TransactionSpecialType.credit) {
         selectedIncome = false;
       } else if (selectedType == TransactionSpecialType.debt) {
@@ -300,6 +305,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
   void setSelectedBudgetPk(Budget? selectedBudgetPassed,
       {bool isSharedBudget = false}) {
     setState(() {
+      budgetAutoSelectedByTrip = false;
       selectedBudgetPk =
           selectedBudgetPassed == null ? null : selectedBudgetPassed.budgetPk;
       selectedBudget = selectedBudgetPassed;
@@ -349,10 +355,22 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         .indexedByPk[selectedWalletPk];
   }
 
+  // Trips only collect everyday expenses: drop an automatically picked trip
+  // once the transaction becomes income, a loan or a subscription.
+  // Call inside setState
+  void clearAutoSelectedTrip() {
+    if (budgetAutoSelectedByTrip == false) return;
+    budgetAutoSelectedByTrip = false;
+    selectedBudgetPk = null;
+    selectedBudget = null;
+    selectedBudgetIsShared = false;
+  }
+
   void setSelectedIncome(bool value, {bool initiallySetting = false}) {
     setState(() {
       selectedIncome = value;
       initiallySettingSelectedIncome = initiallySetting;
+      if (value == true) clearAutoSelectedTrip();
 
       // Flip credit/debt selection if income/expense changed
       if (selectedType == TransactionSpecialType.credit &&
@@ -819,10 +837,16 @@ class _AddTransactionPageState extends State<AddTransactionPage>
       getActiveTripForNewTransaction().then((Budget? trip) {
         if (trip == null || mounted == false || selectedBudgetPk != null)
           return;
+        // The user may have switched to income or a special type while
+        // the trip was loading
+        if (selectedIncome == true ||
+            selectedType != null ||
+            selectedObjectiveLoanPk != null) return;
         setState(() {
           selectedBudget = trip;
           selectedBudgetPk = trip.budgetPk;
           selectedBudgetIsShared = false;
+          budgetAutoSelectedByTrip = true;
         });
       });
     }
