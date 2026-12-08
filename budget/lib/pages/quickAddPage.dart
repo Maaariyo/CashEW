@@ -10,10 +10,10 @@ import 'package:budget/struct/splits.dart';
 import 'package:budget/struct/trekTravel.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
+import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/textInput.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/appLinks.dart';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,7 +59,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
   @override
   void initState() {
     super.initState();
-    getActiveTripForNewTransaction().then((trip) {
+    getActiveTrip().then((trip) {
       if (mounted) setState(() => activeTrip = trip);
     });
     // Friends already in use: load them now for the @name example. Otherwise
@@ -76,7 +76,8 @@ class _QuickAddPageState extends State<QuickAddPage> {
   }
 
   void onChanged(String text) {
-    QuickAddEntry parsed = parseQuickAdd(text, now: DateTime.now());
+    QuickAddEntry parsed = parseQuickAdd(text,
+        now: DateTime.now(), decimalSeparator: getDecimalSeparator());
     setState(() => entry = text.trim() == "" ? null : parsed);
     guessCategory(parsed);
     if (parsed.isSplit && friends == null) loadFriends();
@@ -263,22 +264,25 @@ class _QuickAddPageState extends State<QuickAddPage> {
     focusNode.requestFocus();
   }
 
+  // The active trip when this entry is an expense dated within it
+  Budget? tripFor(QuickAddEntry entry) => activeTrip != null &&
+          entry.income == false &&
+          tripCoversDate(activeTrip!, entry.date ?? DateTime.now())
+      ? activeTrip
+      : null;
+
   Future<Transaction?> addSingle(QuickAddEntry current, DateTime? date) async {
-    Transaction? transaction = await processAddTransactionFromParams(context, {
-      "amount": current.signedAmount.toString(),
-      if (current.title != "") "title": current.title,
-      if (date != null) "date": date.toIso8601String(),
-      if (current.category != null) "category": current.category,
-    });
-    // Trek & Travel: also add it to the active trip
-    if (transaction != null && activeTrip != null && current.income == false) {
-      Transaction withTrip = transaction.copyWith(
-          sharedReferenceBudgetPk: Value(activeTrip!.budgetPk));
-      await database.createOrUpdateTransaction(withTrip,
-          originalTransaction: transaction);
-      transaction = withTrip;
-    }
-    return transaction;
+    // Trek & Travel: added to the trip in the same write
+    return await processAddTransactionFromParams(
+      context,
+      {
+        "amount": current.signedAmount.toString(),
+        if (current.title != "") "title": current.title,
+        if (date != null) "date": date.toIso8601String(),
+        if (current.category != null) "category": current.category,
+      },
+      sharedReferenceBudgetPk: tripFor(current)?.budgetPk,
+    );
   }
 
   @override
@@ -345,7 +349,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
             entry: current,
             category: guessedCategory,
             walletName: wallet?.name,
-            tripName: current.income ? null : activeTrip?.name,
+            tripName: tripFor(current)?.name,
             splitProblem: splitProblem(current),
             splitPayerName: friendName(payerId(current)),
             splitShares: [

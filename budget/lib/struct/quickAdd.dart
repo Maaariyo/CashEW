@@ -14,6 +14,8 @@
 //
 // Pure Dart so it can be unit tested.
 
+import 'package:budget/struct/numberInput.dart';
+
 class QuickAddEntry {
   QuickAddEntry({
     required this.amount,
@@ -51,7 +53,6 @@ const List<String> _incomeWords = [
   "refund",
   "received",
   "cashback",
-  "interest",
   "dividend",
   "bonus",
   "stipend",
@@ -109,14 +110,16 @@ const Map<String, int> _weekdays = {
 };
 
 final RegExp _amountPattern = RegExp(
-  r'^([+-])?(?:rs\.?|inr|₹|\$|€|£)?([+-])?(\d[\d,]*(?:\.\d+)?)(k)?(?:/-|rs\.?|inr|₹|\$|€|£)?$',
+  r'^([+-])?(?:rs\.?|inr|₹|\$|€|£)?([+-])?(\d(?:[\d,.]*\d)?)(k)?(?:/-|rs\.?|inr|₹|\$|€|£)?$',
   caseSensitive: false,
 );
 
 final RegExp _dayOfMonthPattern =
     RegExp(r'^(\d{1,2})(?:st|nd|rd|th)?$', caseSensitive: false);
 
-QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
+// decimalSeparator is the phone's, so "12,50" is 12.5 where that is ","
+QuickAddEntry parseQuickAdd(String input,
+    {required DateTime now, String decimalSeparator = "."}) {
   List<String> tokens = input
       .trim()
       .split(RegExp(r'\s+'))
@@ -136,7 +139,7 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
     if (word == "today") {
       date = today;
     } else if (word == "yesterday" || word == "yday") {
-      date = today.subtract(Duration(days: 1));
+      date = _daysBefore(today, 1);
     } else if (_weekdays.containsKey(word) &&
         // Short forms only after "on" or "last", so "sun cream" stays a title
         (word.length > 4 ||
@@ -146,12 +149,12 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
         if (back == 0) back = 7;
         consumedFrom = i - 1;
       }
-      date = today.subtract(Duration(days: back));
+      date = _daysBefore(today, back);
     } else if (i + 2 < tokens.length &&
         RegExp(r'^\d{1,3}$').hasMatch(word) &&
         (lower(i + 1) == "days" || lower(i + 1) == "day") &&
         lower(i + 2) == "ago") {
-      date = today.subtract(Duration(days: int.parse(word)));
+      date = _daysBefore(today, int.parse(word));
       consumedTo = i + 2;
     } else if (_months.containsKey(word)) {
       // "nov 12" or "12 nov"
@@ -256,7 +259,8 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
   for (int i = 0; i < tokens.length; i++) {
     Match? match = _amountPattern.firstMatch(tokens[i]);
     if (match == null) continue;
-    double? value = double.tryParse(match.group(3)!.replaceAll(",", ""));
+    double? value =
+        parseTypedNumber(match.group(3)!, decimalSeparator: decimalSeparator);
     if (value == null) continue;
     if (match.group(4) != null) value *= 1000;
     bool marked = !RegExp(r'^\d+$').hasMatch(tokens[i]);
@@ -300,6 +304,11 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
             .firstWhere((name) => name.toLowerCase() == payer!.toLowerCase()),
   );
 }
+
+// Calendar days, not 24 hour blocks: on the night the clocks go forward,
+// midnight minus 24 hours is 23:00 two days back
+DateTime _daysBefore(DateTime day, int days) =>
+    DateTime(day.year, day.month, day.day - days);
 
 DateTime _clampedDate(int year, int month, int day) {
   DateTime first = DateTime(year, month);

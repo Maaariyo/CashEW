@@ -150,10 +150,11 @@ normal transaction, so it still shows up in your wallets, the transactions list 
 
 - **Plan a trip** with a name, dates and a trip budget, or turn an existing "added transactions only"
   budget into a trip.
-- While a trip is **active**, the Add Transaction page puts new expenses on it automatically
-  (change the budget chip to opt out). Switching the transaction to income, a loan or a
-  subscription takes the automatically picked trip off again. It stops after the trip's end date;
-  *Pause* stops it earlier.
+- While a trip is **active**, new expenses dated within the trip (Add Transaction, Quick Add and
+  splits) go on it automatically; change the budget chip to opt out. A trip planned ahead starts
+  collecting on its first day, and a back-dated expense isn't put on it. Switching the transaction
+  to income, a loan or a subscription, or to a date outside the trip, takes the automatically
+  picked trip off again. It stops after the trip's end date; *Pause* stops it earlier.
 - Each trip shows Cashew's budget card (tap it for categories, history and spending graphs) and has
   its own **Daily log**.
 - Under the hood a trip is a budget that only counts transactions added to it. The list of trips is

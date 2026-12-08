@@ -341,6 +341,8 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         isAddedToLoanObjective = false;
       } else {
         isAddedToLoanObjective = true;
+        // Lending or borrowing isn't a trip expense
+        clearAutoSelectedTrip();
         selectedObjectivePk = null;
         if (selectedType == TransactionSpecialType.credit ||
             selectedType == TransactionSpecialType.debt)
@@ -364,6 +366,15 @@ class _AddTransactionPageState extends State<AddTransactionPage>
     selectedBudgetPk = null;
     selectedBudget = null;
     selectedBudgetIsShared = false;
+  }
+
+  // A transaction moved outside the trip's dates isn't a trip expense.
+  // Call inside setState
+  void clearAutoSelectedTripOutsideDate() {
+    if (budgetAutoSelectedByTrip &&
+        selectedBudget != null &&
+        tripCoversDate(selectedBudget!, selectedDate) == false)
+      clearAutoSelectedTrip();
   }
 
   void setSelectedIncome(bool value, {bool initiallySetting = false}) {
@@ -813,6 +824,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
               setSelectedDateTime: (DateTime date) {
                 setState(() {
                   selectedDate = date;
+                  clearAutoSelectedTripOutsideDate();
                 });
               },
               selectedDate: widget.selectedDate,
@@ -834,14 +846,17 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         widget.transferBalancePopup == false) {
       // Trek & Travel: new everyday expenses go to the active trip, not
       // subscriptions, income or transfers
-      getActiveTripForNewTransaction().then((Budget? trip) {
+      // After initState, once selectedDate is final
+      Future(() => getActiveTripForNewTransaction(date: selectedDate))
+          .then((Budget? trip) {
         if (trip == null || mounted == false || selectedBudgetPk != null)
           return;
         // The user may have switched to income or a special type while
         // the trip was loading
         if (selectedIncome == true ||
             selectedType != null ||
-            selectedObjectiveLoanPk != null) return;
+            selectedObjectiveLoanPk != null ||
+            tripCoversDate(trip, selectedDate) == false) return;
         setState(() {
           selectedBudget = trip;
           selectedBudgetPk = trip.budgetPk;
@@ -1149,6 +1164,8 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                         hour: selectedDate.hour, minute: selectedDate.minute),
                     setSelectedDate: (date) {
                       selectedDate = date;
+                      if (budgetAutoSelectedByTrip)
+                        setState(() => clearAutoSelectedTripOutsideDate());
                     },
                     setSelectedTime: (time) {
                       selectedDate = selectedDate.copyWith(

@@ -6,12 +6,14 @@ import 'package:budget/pages/billSplitter.dart';
 import 'package:budget/pages/objectivePage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/friends.dart';
+import 'package:budget/struct/numberInput.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/splits.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/noResults.dart';
 import 'package:budget/widgets/openPopup.dart';
+import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectChips.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textInput.dart';
@@ -90,7 +92,11 @@ class _FriendsPageState extends State<FriendsPage> {
     return (friends, await loadFriendBalances(allWallets, friends));
   }
 
-  void refresh() => setState(() => future = load());
+  // Pages can be closed while another page is open (deleting the loan closes
+  // every page), so check before updating
+  void refresh() {
+    if (mounted) setState(() => future = load());
+  }
 
   Future open(Widget page) async {
     await pushRoute(context, page);
@@ -335,7 +341,7 @@ class _FriendPageState extends State<FriendPage> {
 
   Future open(Widget page) async {
     await pushRoute(context, page);
-    setState(() => future = load());
+    if (mounted) setState(() => future = load());
   }
 
   @override
@@ -560,7 +566,9 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
           .indexedByPk[appStateSettings["selectedWalletPk"]];
 
   SplitResult get result => splitExpense(
-        total: double.tryParse(amountText.trim().replaceAll(",", "")) ?? 0,
+        total: parseTypedNumber(amountText,
+                decimalSeparator: getDecimalSeparator()) ??
+            0,
         method: method,
         participants: [
           for (String id in orderedParticipants)
@@ -573,7 +581,7 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
   double valueFor(String id) {
     String text = values[id]?.trim() ?? "";
     if (text == "" && method == SplitMethod.shares) return 1;
-    return double.tryParse(text.replaceAll(",", "")) ?? 0;
+    return parseTypedNumber(text, decimalSeparator: getDecimalSeparator()) ?? 0;
   }
 
   String methodLabel(SplitMethod m) => m == SplitMethod.equally
@@ -905,13 +913,21 @@ class SettleUpPage extends StatefulWidget {
 class _SettleUpPageState extends State<SettleUpPage> {
   // They paid you when they owe you (negative balance)
   late bool theyPaid = widget.balance <= 0;
-  late String amountText = widget.balance.abs() < 0.005
+  // In the wallet's decimals (3 for KWD) and the phone's decimal separator
+  late String amountText = widget.balance.abs() < 0.0005
       ? ""
-      : widget.balance.abs().toStringAsFixed(2);
+      : widget.balance
+          .abs()
+          .toStringAsFixed(Provider.of<AllWallets>(context, listen: false)
+                  .indexedByPk[appStateSettings["selectedWalletPk"]]
+                  ?.decimals ??
+              2)
+          .replaceAll(".", getDecimalSeparator());
   bool saving = false;
 
   double get amount =>
-      double.tryParse(amountText.trim().replaceAll(",", "")) ?? 0;
+      parseTypedNumber(amountText, decimalSeparator: getDecimalSeparator()) ??
+      0;
 
   @override
   Widget build(BuildContext context) {

@@ -124,8 +124,11 @@ class _AppLinksNativeState extends State<AppLinksNative> {
 //
 // Don't forget to update the README if this changed
 
+// sharedReferenceBudgetPk adds it to an added only budget, such as a Trek &
+// Travel trip, in the same write
 Future<Transaction?> processAddTransactionFromParams(
-    BuildContext context, Map<String, String?> params) async {
+    BuildContext context, Map<String, String?> params,
+    {String? sharedReferenceBudgetPk}) async {
   MainAndSubcategory mainAndSubCategory =
       await getMainAndSubcategoryFromParams(params);
   TransactionWallet? wallet = await getWalletFromParams(params);
@@ -206,6 +209,7 @@ Future<Transaction?> processAddTransactionFromParams(
       paid: true,
       skipPaid: false,
       methodAdded: MethodAdded.appLink,
+      sharedReferenceBudgetPk: sharedReferenceBudgetPk,
     ),
     insert: true,
   );

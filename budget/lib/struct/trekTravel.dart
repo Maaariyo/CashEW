@@ -9,6 +9,7 @@ import 'package:budget/database/tables.dart';
 import 'package:budget/struct/dailyLog.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:drift/drift.dart' show Value;
 
 // Categories with this key are balance corrections and transfers
 const String balanceCorrectionCategoryPk = "0";
@@ -26,6 +27,31 @@ Future setActiveTripPk(String? tripPk) =>
     updateSettings("trekTravelActiveTrip", tripPk, updateGlobalState: false);
 
 bool isTrip(String budgetPk) => getTripPks().contains(budgetPk);
+
+// Trips made before v5.4.3-ew.9 were saved with an empty transaction filter
+// list, which Cashew reads as "exclude transactions added to a budget", so
+// they always showed 0 spent. Added only budgets use no filters (null).
+// Safe to run on every start
+Future repairTripBudgetFilters() async {
+  List<String> tripPks = getTripPks();
+  if (tripPks.isEmpty) return;
+  try {
+    for (Budget budget in await database.getAllBudgets()) {
+      if (tripPks.contains(budget.budgetPk) &&
+          budget.addedTransactionsOnly &&
+          budget.budgetTransactionFilters != null &&
+          budget.budgetTransactionFilters!.isEmpty) {
+        await database.createOrUpdateBudget(
+          budget.copyWith(budgetTransactionFilters: Value(null)),
+          updateSharedEntry: false,
+        );
+      }
+    }
+  } catch (e) {
+    // Never block start up; the trip just keeps showing 0 spent
+    print("Couldn't repair trip budgets: " + e.toString());
+  }
+}
 
 // Trips that still exist, newest first. Deleted budgets are forgotten.
 Future<List<Budget>> getTrips() async {
@@ -55,6 +81,50 @@ DateTime endOfDay(DateTime date) =>
 
 bool tripIsOver(Budget trip) => DateTime.now().isAfter(endOfDay(trip.endDate));
 
+// Whether a transaction on this date belongs to the trip's dates
+bool tripCoversDate(Budget trip, DateTime date) =>
+    date.isBefore(DateTime(
+            trip.startDate.year, trip.startDate.month, trip.startDate.day)) ==
+        false &&
+    date.isAfter(endOfDay(trip.endDate)) == false;
+
+// The budget behind a trip: added transactions only, over the trip dates.
+// budgetTransactionFilters must be null like every added only budget
+Budget newTripBudget({
+  required String budgetPk,
+  required String name,
+  required DateTime startDate,
+  required DateTime endDate,
+  required double amount,
+  required int order,
+  required String walletFk,
+  String? colour,
+}) =>
+    Budget(
+      budgetPk: budgetPk,
+      name: name,
+      amount: amount,
+      colour: colour,
+      startDate: DateTime(startDate.year, startDate.month, startDate.day),
+      endDate: endOfDay(endDate),
+      walletFks: null,
+      categoryFks: null,
+      categoryFksExclude: null,
+      income: false,
+      archived: false,
+      addedTransactionsOnly: true,
+      periodLength: 1,
+      reoccurrence: BudgetReoccurence.custom,
+      dateCreated: DateTime.now(),
+      dateTimeModified: null,
+      pinned: true,
+      order: order,
+      walletFk: walletFk,
+      budgetTransactionFilters: null,
+      memberTransactionFilters: null,
+      isAbsoluteSpendingLimit: false,
+    );
+
 Future<Budget> createTrip({
   required String name,
   required DateTime startDate,
@@ -62,29 +132,15 @@ Future<Budget> createTrip({
   required double amount,
   String? colour,
 }) async {
-  Budget trip = Budget(
+  Budget trip = newTripBudget(
     budgetPk: uuid.v4(),
     name: name,
+    startDate: startDate,
+    endDate: endDate,
     amount: amount,
     colour: colour,
-    startDate: DateTime(startDate.year, startDate.month, startDate.day),
-    endDate: endOfDay(endDate),
-    walletFks: null,
-    categoryFks: null,
-    categoryFksExclude: null,
-    income: false,
-    archived: false,
-    addedTransactionsOnly: true,
-    periodLength: 1,
-    reoccurrence: BudgetReoccurence.custom,
-    dateCreated: DateTime.now(),
-    dateTimeModified: null,
-    pinned: true,
     order: await database.getAmountOfBudgets(),
     walletFk: appStateSettings["selectedWalletPk"] ?? "0",
-    budgetTransactionFilters: [],
-    memberTransactionFilters: null,
-    isAbsoluteSpendingLimit: false,
   );
   await database.createOrUpdateBudget(trip, updateSharedEntry: false);
   await addTrip(trip);
@@ -102,8 +158,18 @@ Future removeTrip(String budgetPk) async {
   if (getActiveTripPk() == budgetPk) await setActiveTripPk(null);
 }
 
-// New transactions are added to the active trip until it ends
-Future<Budget?> getActiveTripForNewTransaction() async {
+// New transactions dated within the active trip are added to it, so a trip
+// planned ahead doesn't collect everyday spending before it starts, and a
+// back-dated transaction isn't put on it. date defaults to now
+Future<Budget?> getActiveTripForNewTransaction({DateTime? date}) async {
+  Budget? trip = await getActiveTrip();
+  if (trip == null || tripCoversDate(trip, date ?? DateTime.now()) == false)
+    return null;
+  return trip;
+}
+
+// The active trip while it isn't over, whatever the date of a transaction
+Future<Budget?> getActiveTrip() async {
   String? activeTripPk = getActiveTripPk();
   if (activeTripPk == null || isTrip(activeTripPk) == false) return null;
   try {
@@ -146,7 +212,10 @@ Future<List<DailyLogAccount>> loadDailyLogs({String? tripBudgetPk}) async {
                 transaction.amount < 0 &&
                 transaction.categoryFk != balanceCorrectionCategoryPk &&
                 (tripBudgetPk == null ||
-                    transaction.sharedReferenceBudgetPk == tripBudgetPk),
+                    (transaction.sharedReferenceBudgetPk == tripBudgetPk &&
+                        // Money lent to or borrowed from a friend isn't a
+                        // trip expense
+                        transaction.objectiveLoanFk == null)),
           ),
         );
   }

@@ -27,6 +27,7 @@ import 'package:budget/pages/transactionsListPage.dart';
 import 'package:budget/pages/upcomingOverdueTransactionsPage.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/pages/creditDebtTransactionsPage.dart';
+import 'package:budget/struct/trekTravel.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/defaultPreferences.dart';
@@ -424,6 +425,8 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       await setDailyNotifications(context);
       await initializeDefaultDatabase();
+      // Trek & Travel: fix trips saved with the wrong budget filter
+      await repairTripBudgetFilters();
       runNotificationPayLoads(context);
       runQuickActionsPayLoads(context);
       initializeLocalizedMonthNames();

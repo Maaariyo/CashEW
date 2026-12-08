@@ -47,7 +47,10 @@ jobs:
 
       # widget_test.dart is upstream's unused counter template, so only CashEW's tests run
       - name: Test
-        run: flutter test test/daily_log_test.dart test/skin_test.dart test/insights_test.dart test/quick_add_test.dart test/splits_test.dart
+        run: |
+          flutter test test/daily_log_test.dart test/skin_test.dart test/insights_test.dart test/quick_add_test.dart test/splits_test.dart test/number_input_test.dart test/trek_travel_test.dart
+          # Dates again in a time zone with clock changes
+          TZ=Europe/Berlin flutter test test/quick_add_test.dart test/daily_log_test.dart
 
       # Optional: store your firebase.env.json contents in the
       # FIREBASE_ENV_JSON repository secret to enable Firestore features

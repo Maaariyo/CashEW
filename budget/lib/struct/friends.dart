@@ -36,7 +36,15 @@ Future<Objective> addFriend(String name) async {
   await ensureFriendsEnabled();
   Objective? existing =
       await database.getPersonsLongTermDifferenceLoanInstance(name);
-  if (existing != null) return existing;
+  if (existing != null) {
+    // Adding an archived friend again brings them back, otherwise they'd
+    // stay hidden from Friends
+    if (existing.archived) {
+      existing = existing.copyWith(archived: false);
+      await database.createOrUpdateObjective(existing);
+    }
+    return existing;
+  }
   int count = (await database.getTotalCountOfObjectives(
           objectiveType: ObjectiveType.loan))[0] ??
       0;
@@ -105,7 +113,7 @@ Future recordSplitExpense({
   await database.transaction(() async {
     String payerName = friendNames[payerId] ?? "";
     if (plan.myShare > 0) {
-      Budget? trip = await getActiveTripForNewTransaction();
+      Budget? trip = await getActiveTripForNewTransaction(date: date);
       await database.createOrUpdateTransaction(
         insert: true,
         Transaction(

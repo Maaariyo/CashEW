@@ -104,7 +104,9 @@ class _InsightsPageState extends State<InsightsPage> {
                 if (report.recurring.isNotEmpty)
                   RecurringCard(
                     recurring: report.recurring,
-                    onTracked: () => setState(load),
+                    onTracked: () {
+                      if (mounted) setState(load);
+                    },
                   ),
                 if (report.topPayees.isNotEmpty)
                   TopPayeesCard(payees: report.topPayees),

@@ -111,4 +111,44 @@ void main() {
     // The same friend typed twice keeps the first spelling as payer
     expect(parse("@Riya paid 50 tea @riya").payer, "Riya");
   });
+
+  test('decimal comma phones', () {
+    QuickAddEntry parseComma(String input) =>
+        parseQuickAdd(input, now: now, decimalSeparator: ",");
+    expect(parseComma("12,50 coffee").amount, 12.5);
+    expect(parseComma("1.299 shoes").amount, 1299);
+    expect(parseComma("2,5k rent").amount, 2500);
+    expect(parse("12,50 coffee").amount, 12.5);
+    expect(parse("1,299 shoes").amount, 1299);
+    expect(parse("1,50,000 car").amount, 150000);
+  });
+
+  test('relative dates are calendar days at midnight', () {
+    for (String input in [
+      "5 tea yesterday",
+      "5 tea 3 days ago",
+      "5 tea on sunday"
+    ]) {
+      DateTime date = parse(input).date!;
+      expect(date.hour, 0, reason: input);
+      expect(date.minute, 0, reason: input);
+    }
+    expect(parse("5 tea 3 days ago").date, DateTime(2026, 11, 14));
+    // The night clocks go forward in Europe (CI also runs this file with
+    // TZ=Europe/Berlin)
+    expect(
+        parseQuickAdd("5 tea yesterday", now: DateTime(2026, 3, 30, 12)).date,
+        DateTime(2026, 3, 29));
+    expect(
+        parseQuickAdd("5 tea 2 days ago", now: DateTime(2026, 3, 30, 12)).date,
+        DateTime(2026, 3, 28));
+    // Across the end of a month and a year
+    expect(parseQuickAdd("5 tea yesterday", now: DateTime(2027, 1, 1, 9)).date,
+        DateTime(2026, 12, 31));
+  });
+
+  test('interest alone is not income', () {
+    expect(parse("1200 card interest").income, false);
+    expect(parse("+1200 interest").income, true);
+  });
 }

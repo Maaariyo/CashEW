@@ -13,6 +13,8 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/showDatePicker.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/struct/numberInput.dart';
+import 'package:budget/widgets/selectAmount.dart';
 
 class TrekTravelPage extends StatefulWidget {
   const TrekTravelPage({super.key});
@@ -26,6 +28,7 @@ class _TrekTravelPageState extends State<TrekTravelPage> {
   late Future<List<Budget>> candidatesFuture = getTripCandidates();
 
   void refresh() {
+    if (!mounted) return;
     setState(() {
       tripsFuture = getTrips();
       candidatesFuture = getTripCandidates();
@@ -59,7 +62,7 @@ class _TrekTravelPageState extends State<TrekTravelPage> {
               horizontal: 20, vertical: 5),
           child: TextFont(
             text:
-                "A trip keeps its own book of expenses. Everything you add to it also shows up in your wallets, transactions and other budgets. While a trip is active, new transactions are added to it automatically.",
+                "A trip keeps its own book of expenses. Everything you add to it also shows up in your wallets, transactions and other budgets. While a trip is active, new expenses dated during the trip are added to it automatically.",
             fontSize: 14,
             maxLines: 10,
             textColor: getColor(context, "textLight"),
@@ -161,7 +164,7 @@ class TripEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     bool over = tripIsOver(trip);
     String status = isActive
-        ? "Active • new transactions are added here"
+        ? "Active • new expenses on trip dates are added here"
         : over
             ? "Ended"
             : "Not active";
@@ -273,7 +276,7 @@ class _NewTripPageState extends State<NewTripPage> {
       context,
       DateTimeRangeOrAllTime(allTime: false, dateTimeRange: dates),
     );
-    if (picked.dateTimeRange != null)
+    if (picked.dateTimeRange != null && mounted)
       setState(() => dates = picked.dateTimeRange!);
   }
 
@@ -303,8 +306,8 @@ class _NewTripPageState extends State<NewTripPage> {
               : Icons.account_balance_wallet_rounded,
           numbersOnly: true,
           keyboardType: TextInputType.numberWithOptions(decimal: true),
-          onChanged: (value) =>
-              setState(() => amount = double.tryParse(value.trim())),
+          onChanged: (value) => setState(() => amount =
+              parseTypedNumber(value, decimalSeparator: getDecimalSeparator())),
         ),
         SizedBox(height: 12),
         Padding(
