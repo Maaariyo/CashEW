@@ -100,6 +100,7 @@ line. A preview shows exactly what will be saved.
 | `60 tea on 5th`, `300 cab 3 days ago` | Day of this month, or days back |
 | `80 coffee #dining` | Category Dining |
 | `900 dinner with @riya and @aman` | Split equally between you, Riya and Aman, you paid (see Friends) |
+| `@riya paid 900 for dinner`, `900 dinner paid by @riya` | The same, but Riya paid, so you owe Riya your share |
 
 Amounts can include ₹, $, €, £, "rs" or "/-". Without a `#category`, Quick Add uses the category of
 titles you've used before (the same learning Cashew uses when you type a title) and otherwise asks

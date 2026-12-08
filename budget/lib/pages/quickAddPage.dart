@@ -32,7 +32,7 @@ class QuickAddedRow {
   // Signed, what it cost you
   final double amount;
   final String? walletPk;
-  // "Split with Riya, Aman"
+  // "Split with Riya, Aman" or "Riya paid, split with Riya, Aman"
   final String? note;
 }
 
@@ -130,6 +130,11 @@ class _QuickAddPageState extends State<QuickAddPage> {
     return result.isValid ? result.shares : null;
   }
 
+  // Who paid: you, or the friend named with "@riya paid"
+  String payerId(QuickAddEntry entry) => entry.payer == null
+      ? splitMeId
+      : matchedFriends(entry)[entry.payer!] ?? splitMeId;
+
   String friendName(String id) => id == splitMeId
       ? "You"
       : (friends ?? [])
@@ -157,8 +162,9 @@ class _QuickAddPageState extends State<QuickAddPage> {
   bool canAdd(QuickAddEntry? entry) =>
       entry != null && (entry.amount ?? 0) > 0 && splitProblem(entry) == null;
 
-  // You paid, split equally: your share is your expense and each friend owes
-  // you theirs, recorded the same way as Friends > Add expense
+  // Split equally. If you paid, each friend owes you their share; if a friend
+  // paid, you owe them yours. Your share is your expense either way, recorded
+  // the same way as Friends > Add expense
   Future<QuickAddedRow?> addSplit(QuickAddEntry current, DateTime? date) async {
     Map<String, double>? shares = splitShares(current);
     if (shares == null) return null;
@@ -185,8 +191,11 @@ class _QuickAddPageState extends State<QuickAddPage> {
     }
     if (category == null || !mounted) return null;
     List<String> ids = shares.keys.toList();
+    String paidBy = payerId(current);
     AllWallets allWallets = Provider.of<AllWallets>(context, listen: false);
-    String note = "Split equally, paid by You: " +
+    String note = "Split equally, paid by " +
+        friendName(paidBy) +
+        ": " +
         [
           for (String id in ids)
             friendName(id) + " " + convertToMoney(allWallets, shares[id] ?? 0)
@@ -194,8 +203,8 @@ class _QuickAddPageState extends State<QuickAddPage> {
     String walletPk = appStateSettings["selectedWalletPk"];
     await recordSplitExpense(
       description: description,
-      payerId: splitMeId,
-      plan: planSplit(payerId: splitMeId, shares: shares),
+      payerId: paidBy,
+      plan: planSplit(payerId: paidBy, shares: shares),
       friendNames: {for (Objective f in friends ?? []) f.objectivePk: f.name},
       note: note,
       categoryPk: category.categoryPk,
@@ -207,7 +216,10 @@ class _QuickAddPageState extends State<QuickAddPage> {
       description,
       -(shares[splitMeId] ?? 0),
       walletPk,
-      note: "Split with " +
+      note: (paidBy == splitMeId
+              ? "Split"
+              : friendName(paidBy) + " paid, split") +
+          " with " +
           [
             for (String id in ids)
               if (id != splitMeId) friendName(id)
@@ -285,7 +297,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
               horizontal: 20, vertical: 4),
           child: TextFont(
             text:
-                "Type an amount and what it was for. Add a date like \"yesterday\" or \"on friday\", a #category, + for income, or @names to split it equally with friends.",
+                "Type an amount and what it was for. Add a date like \"yesterday\" or \"on friday\", a #category, + for income, or @names to split it equally with friends (\"@riya paid\" if they paid).",
             fontSize: 14,
             maxLines: 5,
             textColor: getColor(context, "textLight"),
@@ -335,6 +347,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
             walletName: wallet?.name,
             tripName: current.income ? null : activeTrip?.name,
             splitProblem: splitProblem(current),
+            splitPayerName: friendName(payerId(current)),
             splitShares: [
               for (MapEntry<String, double> share
                   in splitShares(current)?.entries ?? [])
@@ -423,6 +436,7 @@ class QuickAddPreview extends StatelessWidget {
     required this.walletName,
     required this.tripName,
     this.splitProblem,
+    this.splitPayerName = "You",
     this.splitShares = const [],
     super.key,
   });
@@ -432,6 +446,8 @@ class QuickAddPreview extends StatelessWidget {
   final String? tripName;
   // Set for a split that can't be added yet
   final String? splitProblem;
+  // "You" or the friend who paid
+  final String splitPayerName;
   // (name, share) for each person, you first
   final List<(String, double)> splitShares;
 
@@ -508,7 +524,9 @@ class QuickAddPreview extends StatelessWidget {
             if (entry.isSplit && splitProblem == null && splitShares.isNotEmpty)
               row(
                 "Split",
-                "Equally, you paid: " +
+                "Equally, " +
+                    (splitPayerName == "You" ? "you" : splitPayerName) +
+                    " paid: " +
                     [
                       for ((String, double) share in splitShares)
                         share.$1 + " " + convertToMoney(allWallets, share.$2)

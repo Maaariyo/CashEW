@@ -10,6 +10,7 @@
 //                              wins, otherwise the largest one
 //   900 dinner @riya @aman     split equally between you, Riya and Aman, you
 //                              paid (Friends)
+//   @riya paid 900 for dinner  the same, but Riya paid ("paid by @riya" too)
 //
 // Pure Dart so it can be unit tested.
 
@@ -21,6 +22,7 @@ class QuickAddEntry {
     required this.date,
     required this.category,
     this.mentions = const [],
+    this.payer,
   });
   // Positive, null when no amount was found
   final double? amount;
@@ -32,6 +34,9 @@ class QuickAddEntry {
   final String? category;
   // Friends to split with, from @names in the order typed, without duplicates
   final List<String> mentions;
+  // The friend who paid ("@riya paid", "paid by @riya"), one of mentions.
+  // Null means you paid
+  final String? payer;
 
   bool get isSplit => mentions.isNotEmpty;
 
@@ -199,7 +204,9 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
   // Friends to split with: "@riya", "@Riya_Sharma" for a full name.
   // "with"/"and" right before a name goes too: "dinner with @riya and @aman"
   // is titled "Dinner"
+  // "@riya paid" or "paid by @riya" names who paid
   List<String> mentions = [];
+  String? payer;
   int m = tokens.length - 1;
   while (m >= 0) {
     if (tokens[m].startsWith("@") && tokens[m].length > 1) {
@@ -208,6 +215,20 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
           .replaceAll("_", " ")
           .replaceAll(RegExp(r'[,.;:!?]+$'), "")
           .trim();
+      bool paidAfter =
+          m + 1 < tokens.length && tokens[m + 1].toLowerCase() == "paid";
+      bool paidByBefore = m >= 2 &&
+          tokens[m - 1].toLowerCase() == "by" &&
+          tokens[m - 2].toLowerCase() == "paid";
+      if (name != "" && (paidAfter || paidByBefore)) {
+        // Read right to left, so the first name typed wins
+        payer = name;
+        if (paidAfter) tokens.removeAt(m + 1);
+        if (paidByBefore) {
+          tokens.removeRange(m - 2, m);
+          m -= 2;
+        }
+      }
       tokens.removeAt(m);
       while (m - 1 >= 0 &&
           _mentionJoinWords.contains(tokens[m - 1].toLowerCase())) {
@@ -273,6 +294,10 @@ QuickAddEntry parseQuickAdd(String input, {required DateTime now}) {
     date: date,
     category: category,
     mentions: uniqueMentions,
+    payer: payer == null
+        ? null
+        : uniqueMentions
+            .firstWhere((name) => name.toLowerCase() == payer!.toLowerCase()),
   );
 }
 

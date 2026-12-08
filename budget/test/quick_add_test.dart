@@ -96,4 +96,19 @@ void main() {
     expect(parse("250 taxi").isSplit, false);
     expect(parse("80 snacks @").mentions, []);
   });
+
+  test('who paid', () {
+    QuickAddEntry entry = parse("@riya paid 900 for dinner @aman");
+    expect(entry.amount, 900);
+    expect(entry.title, "Dinner");
+    expect(entry.mentions, ["riya", "aman"]);
+    expect(entry.payer, "riya");
+    QuickAddEntry paidBy = parse("1200 hotel paid by @Aman with @riya");
+    expect(paidBy.title, "Hotel");
+    expect(paidBy.payer, "Aman");
+    expect(paidBy.mentions, ["Aman", "riya"]);
+    expect(parse("900 dinner @riya @aman").payer, null);
+    // The same friend typed twice keeps the first spelling as payer
+    expect(parse("@Riya paid 50 tea @riya").payer, "Riya");
+  });
 }
