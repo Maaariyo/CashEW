@@ -247,6 +247,22 @@ Setup steps are in [`docs/FIREBASE.md`](docs/FIREBASE.md).
 | `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Keystore credentials |
 | `FIREBASE_ENV_JSON` | Contents of your `firebase.env.json` (optional) |
 
+Without the keystore secrets every release is signed with a throwaway key, so Android refuses to
+install a new release over an old one. To fix that once, on any computer with Java:
+
+```sh
+keytool -genkeypair -v -keystore release.jks -storetype JKS -keyalg RSA -keysize 4096 \
+  -validity 10000 -alias cashew-wise
+base64 -w0 release.jks > release.jks.b64   # macOS: base64 -i release.jks -o release.jks.b64
+```
+
+Then in GitHub: *Settings → Secrets and variables → Actions → New repository secret*, add
+`KEYSTORE_BASE64` (contents of `release.jks.b64`), `KEYSTORE_PASSWORD` and `KEY_PASSWORD` (the
+passwords you chose) and `KEY_ALIAS` (`cashew-wise`). Keep `release.jks` and the passwords safe
+offline: losing them means one more uninstall, leaking them lets someone else sign updates. The
+first release after this still needs one export, uninstall, install and import; every later one
+installs as an update.
+
 ## Keeping up with upstream
 
 The upstream history is preserved, so new Cashew releases merge directly:

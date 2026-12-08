@@ -2,9 +2,11 @@ import "package:budget/database/tables.dart";
 import "package:budget/functions.dart";
 import "package:budget/pages/addTransactionPage.dart";
 import "package:budget/pages/budgetPage.dart";
+import "package:budget/pages/quickAddPage.dart";
 import "package:budget/struct/databaseGlobal.dart";
 import "package:budget/struct/settings.dart";
 import "package:budget/struct/throttler.dart";
+import "package:budget/struct/trekTravel.dart";
 import "package:budget/widgets/navigationFramework.dart";
 import "package:budget/widgets/openBottomSheet.dart";
 import "package:budget/widgets/openPopup.dart";
@@ -17,6 +19,11 @@ import 'package:budget/pages/addWalletPage.dart';
 
 Throttler quickActionThrottler =
     Throttler(duration: Duration(milliseconds: 350));
+
+// Launchers show about 4 shortcuts, and Android rejects the whole list when
+// it is over its limit (often 15), leaving no shortcuts at all. Every trip is
+// a budget, so the list is capped
+const int maxLauncherShortcuts = 5;
 
 void runQuickActionsPayLoads(context) async {
   if (kIsWeb) return;
@@ -34,6 +41,10 @@ void runQuickActionsPayLoads(context) async {
               routesToPopAfterDelete: RoutesToPopAfterDelete.None,
             ),
           );
+        });
+      } else if (quickAction == "quickAdd") {
+        Future.delayed(Duration(milliseconds: 50), () {
+          pushRoute(context, QuickAddPage());
         });
       } else if (quickAction == "transferTransaction") {
         openBottomSheet(
@@ -64,15 +75,32 @@ void runQuickActionsPayLoads(context) async {
       }
     }
   });
-  List<Budget> budgets = await database.getAllBudgets();
-  quickActions.setShortcutItems(<ShortcutItem>[
+  bool showTransfer = appStateSettings["showTransactionsBalanceTransferTab"] ==
+          true &&
+      Provider.of<AllWallets>(context, listen: false).indexedByPk.length > 1;
+  // The active trip first, then budgets in their order. Archived budgets and
+  // past or inactive trips are left out
+  Budget? activeTrip = await getActiveTripForNewTransaction();
+  List<Budget> budgets = [
+    if (activeTrip != null) activeTrip,
+    for (Budget budget in await database.getAllBudgets())
+      if (budget.archived == false &&
+          isTrip(budget.budgetPk) == false &&
+          budget.budgetPk != activeTrip?.budgetPk)
+        budget,
+  ];
+  List<ShortcutItem> shortcuts = <ShortcutItem>[
     ShortcutItem(
       type: "addTransaction",
       localizedTitle: "add-transaction".tr(),
       icon: "addtransaction",
     ),
-    if (appStateSettings["showTransactionsBalanceTransferTab"] == true &&
-        Provider.of<AllWallets>(context, listen: false).indexedByPk.length > 1)
+    ShortcutItem(
+      type: "quickAdd",
+      localizedTitle: "Quick Add",
+      icon: "quickadd",
+    ),
+    if (showTransfer)
       ShortcutItem(
         type: "transferTransaction",
         localizedTitle: "transfer".tr(),
@@ -84,5 +112,10 @@ void runQuickActionsPayLoads(context) async {
         localizedTitle: budget.name,
         icon: "piggybank",
       ),
-  ]);
+  ].take(maxLauncherShortcuts).toList();
+  try {
+    await quickActions.setShortcutItems(shortcuts);
+  } catch (e) {
+    print("Couldn't set launcher shortcuts: " + e.toString());
+  }
 }
