@@ -16,9 +16,9 @@ Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jam
 2. Allow your browser or file manager to install unknown apps when Android asks.
 3. Google Play Protect may warn that the app is unknown; this is expected for apps installed outside the Play Store.
 
-CashEW installs alongside the original Cashew (different app id). To move your data, use *Export Cashew Data File* in Cashew and *Import Cashew Data File* in CashEW (Settings → Import & Export).
+Cashew - Wise installs alongside the original Cashew (different app id). To move your data, use *Export Cashew Data File* in Cashew and *Import Cashew - Wise Data File* in Cashew - Wise (Settings → Import & Export). Between Cashew - Wise versions, use *Export Cashew - Wise Data File* before updating.
 
 ## Known limitations
 
 - Unless the repository has a signing key configured, each release is signed with a different temporary key. A newer APK then won't install over an older one: export your data, uninstall, install the new version and import.
-- Google Drive backup and shared budgets need your own Google Cloud / Firebase setup ([docs/FIREBASE.md](https://github.com/Maaariyo/CashEW/blob/HEAD/docs/FIREBASE.md)). Local backups, CSV import and export work out of the box.
+- Google sign-in (Drive backup and sync, attachments, Gmail scanning) and shared budgets need your own Google Cloud / Firebase setup ([docs/FIREBASE.md](https://github.com/Maaariyo/CashEW/blob/HEAD/docs/FIREBASE.md)), so these releases hide them. Local backups (*Export Cashew - Wise Data File*), CSV import and export work out of the box.

@@ -191,6 +191,10 @@ class OnBoardingPageBodyState extends State<OnBoardingPageBody> {
   @override
   Widget build(BuildContext context) {
     _focusAttachment.reparent();
+    // Without Google sign-in in this build, the last page is just "Let's go",
+    // like on iOS
+    final bool simpleStart =
+        getPlatform() == PlatformOS.isIOS || googleSignInAvailable == false;
     final List<Widget> children = [
       // OnBoardPage(
       //   widgets: [
@@ -437,7 +441,7 @@ class OnBoardingPageBodyState extends State<OnBoardingPageBody> {
             ),
           ),
           SizedBox(height: 25),
-          getPlatform() == PlatformOS.isIOS
+          simpleStart
               ? IntrinsicWidth(
                   child: Padding(
                     padding:
@@ -452,7 +456,7 @@ class OnBoardingPageBodyState extends State<OnBoardingPageBody> {
                   ),
                 )
               : SizedBox.shrink(),
-          getPlatform() == PlatformOS.isIOS
+          simpleStart
               ? SizedBox.shrink()
               : SettingsContainerOutlined(
                   onTap: () async {
@@ -534,10 +538,8 @@ class OnBoardingPageBodyState extends State<OnBoardingPageBody> {
                   icon: MoreIcons.google,
                   isExpanded: false,
                 ),
-          getPlatform() == PlatformOS.isIOS
-              ? SizedBox.shrink()
-              : SizedBox(height: 8),
-          getPlatform() == PlatformOS.isIOS
+          simpleStart ? SizedBox.shrink() : SizedBox(height: 8),
+          simpleStart
               ? SizedBox.shrink()
               : Padding(
                   padding:
@@ -549,10 +551,8 @@ class OnBoardingPageBodyState extends State<OnBoardingPageBody> {
                     maxLines: 5,
                   ),
                 ),
-          getPlatform() == PlatformOS.isIOS
-              ? SizedBox.shrink()
-              : SizedBox(height: 35),
-          getPlatform() == PlatformOS.isIOS
+          simpleStart ? SizedBox.shrink() : SizedBox(height: 35),
+          simpleStart
               ? SizedBox.shrink()
               : LowKeyButton(
                   onTap: () {

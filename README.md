@@ -36,7 +36,7 @@ category limits, CSV and Google Sheets import, notifications, home screen widget
 Material You theming, app links) is unchanged upstream code.
 
 The different application id means CashEW installs alongside Cashew. To move your data, use
-*Export Cashew Data File* (Settings → Import & Export) in Cashew, then *Import Cashew Data File* in CashEW.
+*Export Cashew Data File* (Settings → Import & Export) in Cashew, then *Import Cashew - Wise Data File* in Cashew - Wise.
 
 ## Skins and the Boho Glass design
 
@@ -243,6 +243,11 @@ the app is fully offline: local backups, CSV import and export all work.
 | Shared budgets, in-app feedback | Your own Firebase project with Firestore |
 
 Setup steps are in [`docs/FIREBASE.md`](docs/FIREBASE.md).
+
+Builds without your Firebase settings (`firebase.env.json` / the `FIREBASE_ENV_JSON` secret) hide
+everything that needs a Google sign-in, since it can't work there: the onboarding and settings
+sign-in buttons, Google Drive backups, attachments (uploaded to Drive) and Gmail transaction
+scanning. Releases from this repository are such builds.
 
 ## CI secrets
 

@@ -4434,73 +4434,110 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
               }
             },
           ),
-          HorizontalBreak(
-            padding: EdgeInsetsDirectional.zero,
-            color: appStateSettings["materialYou"]
-                ? dynamicPastel(
-                    context,
-                    Theme.of(context).colorScheme.secondaryContainer,
-                    amount: 0.1,
-                    inverse: true,
-                  )
-                : getColor(context, "lightDarkAccent"),
-          ),
-          LinkInNotes(
-            color: (appStateSettings["materialYou"]
-                ? Theme.of(context).colorScheme.secondaryContainer
-                : getColor(context, "canvasContainer")),
-            link: "add-attachment".tr(),
-            iconData: appStateSettings["outlinedIcons"]
-                ? Icons.attachment_outlined
-                : Icons.attachment_rounded,
-            iconDataAfter: appStateSettings["outlinedIcons"]
-                ? Icons.add_outlined
-                : Icons.add_rounded,
-            onTap: () async {
-              openBottomSheet(
-                context,
-                // We need to use the custom controller because the ask for title popup uses the default controller
-                // Which we need to control separately
-                useCustomController: true,
-                reAssignBottomSheetControllerGlobal: false,
-                PopupFramework(
-                  title: "add-attachment".tr().capitalizeFirstofEach,
-                  subtitle: "add-attachment-description".tr(),
-                  child: Column(
-                    children: [
-                      if (kIsWeb == false)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(bottom: 13),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButtonStacked(
-                                  filled: false,
-                                  alignStart: true,
-                                  alignBeside: true,
-                                  padding: EdgeInsetsDirectional.symmetric(
-                                      horizontal: 20, vertical: 20),
-                                  text: "take-photo".tr(),
-                                  iconData: appStateSettings["outlinedIcons"]
-                                      ? Icons.camera_alt_outlined
-                                      : Icons.camera_alt_rounded,
-                                  onTap: () async {
-                                    popRoute(context);
-                                    if (await checkLockedFeatureIfInDemoMode(
-                                            context) ==
-                                        true) {
-                                      String? result = await getPhotoAndUpload(
-                                          source: ImageSource.camera);
-                                      if (result != null)
-                                        addAttachmentLinkToNote(result);
-                                    }
-                                  },
+          // Attachments are uploaded to Google Drive
+          if (googleSignInAvailable)
+            HorizontalBreak(
+              padding: EdgeInsetsDirectional.zero,
+              color: appStateSettings["materialYou"]
+                  ? dynamicPastel(
+                      context,
+                      Theme.of(context).colorScheme.secondaryContainer,
+                      amount: 0.1,
+                      inverse: true,
+                    )
+                  : getColor(context, "lightDarkAccent"),
+            ),
+          if (googleSignInAvailable)
+            LinkInNotes(
+              color: (appStateSettings["materialYou"]
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : getColor(context, "canvasContainer")),
+              link: "add-attachment".tr(),
+              iconData: appStateSettings["outlinedIcons"]
+                  ? Icons.attachment_outlined
+                  : Icons.attachment_rounded,
+              iconDataAfter: appStateSettings["outlinedIcons"]
+                  ? Icons.add_outlined
+                  : Icons.add_rounded,
+              onTap: () async {
+                openBottomSheet(
+                  context,
+                  // We need to use the custom controller because the ask for title popup uses the default controller
+                  // Which we need to control separately
+                  useCustomController: true,
+                  reAssignBottomSheetControllerGlobal: false,
+                  PopupFramework(
+                    title: "add-attachment".tr().capitalizeFirstofEach,
+                    subtitle: "add-attachment-description".tr(),
+                    child: Column(
+                      children: [
+                        if (kIsWeb == false)
+                          Padding(
+                            padding:
+                                const EdgeInsetsDirectional.only(bottom: 13),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButtonStacked(
+                                    filled: false,
+                                    alignStart: true,
+                                    alignBeside: true,
+                                    padding: EdgeInsetsDirectional.symmetric(
+                                        horizontal: 20, vertical: 20),
+                                    text: "take-photo".tr(),
+                                    iconData: appStateSettings["outlinedIcons"]
+                                        ? Icons.camera_alt_outlined
+                                        : Icons.camera_alt_rounded,
+                                    onTap: () async {
+                                      popRoute(context);
+                                      if (await checkLockedFeatureIfInDemoMode(
+                                              context) ==
+                                          true) {
+                                        String? result =
+                                            await getPhotoAndUpload(
+                                                source: ImageSource.camera);
+                                        if (result != null)
+                                          addAttachmentLinkToNote(result);
+                                      }
+                                    },
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      if (kIsWeb == false)
+                        if (kIsWeb == false)
+                          Padding(
+                            padding:
+                                const EdgeInsetsDirectional.only(bottom: 13),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButtonStacked(
+                                    filled: false,
+                                    alignStart: true,
+                                    alignBeside: true,
+                                    padding: EdgeInsetsDirectional.symmetric(
+                                        horizontal: 20, vertical: 20),
+                                    text: "select-photo".tr(),
+                                    iconData: appStateSettings["outlinedIcons"]
+                                        ? Icons.photo_library_outlined
+                                        : Icons.photo_library_rounded,
+                                    onTap: () async {
+                                      popRoute(context);
+                                      if (await checkLockedFeatureIfInDemoMode(
+                                              context) ==
+                                          true) {
+                                        String? result =
+                                            await getPhotoAndUpload(
+                                                source: ImageSource.gallery);
+                                        addAttachmentLinkToNote(result);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         Padding(
                           padding: const EdgeInsetsDirectional.only(bottom: 13),
                           child: Row(
@@ -4512,17 +4549,16 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                                   alignBeside: true,
                                   padding: EdgeInsetsDirectional.symmetric(
                                       horizontal: 20, vertical: 20),
-                                  text: "select-photo".tr(),
+                                  text: "select-file".tr(),
                                   iconData: appStateSettings["outlinedIcons"]
-                                      ? Icons.photo_library_outlined
-                                      : Icons.photo_library_rounded,
+                                      ? Icons.file_open_outlined
+                                      : Icons.file_open_rounded,
                                   onTap: () async {
                                     popRoute(context);
                                     if (await checkLockedFeatureIfInDemoMode(
                                             context) ==
                                         true) {
-                                      String? result = await getPhotoAndUpload(
-                                          source: ImageSource.gallery);
+                                      String? result = await getFileAndUpload();
                                       addAttachmentLinkToNote(result);
                                     }
                                   },
@@ -4531,41 +4567,12 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                             ],
                           ),
                         ),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(bottom: 13),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButtonStacked(
-                                filled: false,
-                                alignStart: true,
-                                alignBeside: true,
-                                padding: EdgeInsetsDirectional.symmetric(
-                                    horizontal: 20, vertical: 20),
-                                text: "select-file".tr(),
-                                iconData: appStateSettings["outlinedIcons"]
-                                    ? Icons.file_open_outlined
-                                    : Icons.file_open_rounded,
-                                onTap: () async {
-                                  popRoute(context);
-                                  if (await checkLockedFeatureIfInDemoMode(
-                                          context) ==
-                                      true) {
-                                    String? result = await getFileAndUpload();
-                                    addAttachmentLinkToNote(result);
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
           AnimatedSizeSwitcher(
             child: extractedLinks.length <= 0
                 ? Container(

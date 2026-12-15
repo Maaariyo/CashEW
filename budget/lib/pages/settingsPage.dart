@@ -18,7 +18,6 @@ import 'package:budget/pages/transactionsListPage.dart';
 import 'package:budget/pages/upcomingOverdueTransactionsPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/defaultPreferences.dart';
-import 'package:budget/struct/languageMap.dart';
 import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
 import 'package:budget/widgets/dropdownSelect.dart';
@@ -119,9 +118,7 @@ class MoreActionsPageState extends State<MoreActionsPage> {
             ],
           ),
         ],
-        listWidgets: [
-          MorePages()
-        ],
+        listWidgets: [MorePages()],
       );
     });
   }
@@ -195,7 +192,8 @@ class MorePages extends StatelessWidget {
               Expanded(
                 child: SettingsContainerOpenPage(
                   openPage: AboutPage(),
-                  title: "about-app".tr(namedArgs: {"app": globalAppName}),
+                  // "About Cashew - Wise" doesn't fit half a phone's width
+                  title: "about".tr(),
                   icon: navBarIconsData["about"]!.iconData,
                   isOutlined: true,
                 ),
@@ -243,7 +241,7 @@ class MorePages extends StatelessWidget {
                           ),
                         )
                       : SizedBox.shrink(),
-              if (hasSideNavigation == false)
+              if (hasSideNavigation == false && googleSignInAvailable)
                 Expanded(
                     child: GoogleAccountLoginButton(
                   key: settingsGoogleAccountLoginButtonKey,
@@ -663,7 +661,7 @@ class SettingsPageContent extends StatelessWidget {
         //   icon: appStateSettings["outlinedIcons"] ? Icons.auto_fix_high_outlined : Icons.auto_fix_high_rounded,
         // ),
 
-        appStateSettings["emailScanning"]
+        appStateSettings["emailScanning"] && googleSignInAvailable
             ? SettingsContainerOpenPage(
                 openPage: AutoTransactionsPageEmail(),
                 title: "auto-email-transactions".tr(),
@@ -712,10 +710,11 @@ class SettingsPageContent extends StatelessWidget {
 
         ImportDB(),
 
-        GoogleAccountLoginButton(
-          isOutlinedButton: false,
-          forceButtonName: "google-drive".tr(),
-        ),
+        if (googleSignInAvailable)
+          GoogleAccountLoginButton(
+            isOutlinedButton: false,
+            forceButtonName: "google-drive".tr(),
+          ),
       ],
     );
   }

@@ -73,6 +73,11 @@ class GoogleAuthClient extends http.BaseClient {
 signIn.GoogleSignIn? googleSignIn;
 signIn.GoogleSignInAccount? googleUser;
 
+// Google sign-in (Drive backups and sync, attachments, Gmail scanning) needs
+// your own Google Cloud / Firebase project in the build (docs/FIREBASE.md).
+// Without it every sign-in fails, so the app doesn't offer it
+bool get googleSignInAvailable => DefaultFirebaseOptions.isConfigured;
+
 Future<bool> signInGoogle(
     {BuildContext? context,
     bool? waitForCompletion,
@@ -81,6 +86,18 @@ Future<bool> signInGoogle(
     bool? silentSignIn,
     Function()? next}) async {
   // bool isConnected = false;
+  if (googleSignInAvailable == false) {
+    // Silent sign-ins at start up just don't happen
+    if (silentSignIn != true)
+      openSnackbar(SnackbarMessage(
+        title: "Google sign-in isn't set up in this build",
+        description: "Use Export Data File in Settings to back up your data",
+        icon: appStateSettings["outlinedIcons"]
+            ? Icons.cloud_off_outlined
+            : Icons.cloud_off_rounded,
+      ));
+    return false;
+  }
   if (await checkLockedFeatureIfInDemoMode(context) == false) return false;
   if (appStateSettings["emailScanning"] == false) gMailPermissions = false;
 
@@ -675,6 +692,7 @@ class GoogleAccountLoginButtonState extends State<GoogleAccountLoginButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (googleSignInAvailable == false) return SizedBox.shrink();
     if (widget.navigationSidebarButton == true) {
       return AnimatedSwitcher(
         duration: Duration(milliseconds: 600),

@@ -855,9 +855,20 @@ class AboutLinks extends StatelessWidget {
             _buildTappable(
               context: context,
               isExternalLink: true,
-              onTap: () => openUrl("https://github.com/jameskokoska/Cashew"),
+              onTap: () => openUrl("https://github.com/Maaariyo/CashEW"),
               icon: MoreIcons.github,
               text: "app-is-open-source".tr(namedArgs: {"app": globalAppName}),
+            ),
+            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
+            // Credit to the app this is forked from (GPL-3.0)
+            _buildTappable(
+              context: context,
+              isExternalLink: true,
+              onTap: () => openUrl("https://github.com/jameskokoska/Cashew"),
+              icon: appStateSettings["outlinedIcons"]
+                  ? Icons.favorite_outline
+                  : Icons.favorite_rounded,
+              text: "Based on Cashew by James Kokoska",
             ),
             const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(

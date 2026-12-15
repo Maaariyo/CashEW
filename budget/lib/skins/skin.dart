@@ -83,9 +83,9 @@ class NoSkin extends AppSkin {
   @override
   String get id => "none";
   @override
-  String get name => "Cashew";
+  String get name => "Classic";
   @override
-  String get description => "The original Cashew design";
+  String get description => "The original design";
 }
 
 const String defaultSkinId = "bohoGlass";

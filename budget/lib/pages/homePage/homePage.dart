@@ -432,15 +432,11 @@ class HomePageRatingBox extends StatefulWidget {
 class _HomePageRatingBoxState extends State<HomePageRatingBox> {
   bool hidden = true;
 
+  // Upstream showed this "Enjoying the app? Rate it" banner every 13th
+  // launch. Cashew - Wise isn't in an app store, so "Rate" would open a store
+  // page that doesn't exist: the banner always stays hidden
   @override
   void initState() {
-    if ((appStateSettings["numLogins"] + 1) % 13 == 0 &&
-        appStateSettings["dismissedStoreRating"] != true &&
-        appStateSettings["openedStoreRating"] != true) {
-      setState(() {
-        hidden = false;
-      });
-    }
     super.initState();
   }
 
