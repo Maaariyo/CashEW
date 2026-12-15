@@ -164,7 +164,7 @@ class TripEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     bool over = tripIsOver(trip);
     String status = isActive
-        ? "Active • new expenses on trip dates are added here"
+        ? "Active • collecting expenses"
         : over
             ? "Ended"
             : "Not active";
@@ -178,6 +178,8 @@ class TripEntry extends StatelessWidget {
             child: TextFont(
               text: status,
               fontSize: 14,
+              // Never cut off on narrow phones
+              maxLines: 2,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               textColor: isActive
                   ? Theme.of(context).colorScheme.primary

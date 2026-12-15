@@ -229,6 +229,9 @@ flutter build apk --release --dart-define-from-file=firebase.env.json
 
 Without a `android/key.properties` the release build is signed with the debug key.
 
+To test on an Android emulator or phone with an AI agent (mobile-mcp), see
+[docs/ANDROID-TESTING.md](docs/ANDROID-TESTING.md).
+
 ## Cloud features
 
 CashEW does not use the original developer's Firebase project or Google OAuth clients. Out of the box
