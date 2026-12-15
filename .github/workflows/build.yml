@@ -139,11 +139,10 @@ jobs:
 
   # iOS needs a Mac. Without an Apple developer account the app can't be
   # signed here, so this makes an unsigned IPA to sideload (AltStore or
-  # Sideloadly sign it with your Apple ID). Runs after Android so the release
-  # already exists when the IPA is added to it
+  # Sideloadly sign it with your Apple ID). It runs next to the Android job
+  # and takes longer, so the release already exists when the IPA is added
   ios:
-    needs: android
-    runs-on: macos-14
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: budget
