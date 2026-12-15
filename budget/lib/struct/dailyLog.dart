@@ -10,6 +10,10 @@
 // Balance ..... 8549.50
 //
 // Amounts are plain numbers with no currency sign or grouping separators.
+//
+// A log is for one account, or for all accounts together (amounts in the
+// primary currency). The parts of a payment split across accounts share a
+// group key, so the all accounts log shows them as one line.
 import 'package:intl/intl.dart';
 
 // One paid transaction of an account
@@ -19,6 +23,7 @@ class DailyLogEntry {
     required this.amount,
     required this.name,
     required this.isActivity,
+    this.groupKey,
   });
   final DateTime date;
   // Signed, as stored: expenses are negative
@@ -27,6 +32,9 @@ class DailyLogEntry {
   // Whether this entry is listed as a line of the day. All entries count
   // towards the balance, including income and transfers
   final bool isActivity;
+  // Entries of the same day with the same key are one line (a payment split
+  // across accounts)
+  final String? groupKey;
 }
 
 class DailyLogActivity {
@@ -59,15 +67,29 @@ List<DailyLogDay> buildDailyLogDays(List<DailyLogEntry> entries) {
   double balance = 0;
   int index = 0;
   while (index < sorted.length) {
-    DateTime day = DateTime(
-        sorted[index].date.year, sorted[index].date.month, sorted[index].date.day);
+    DateTime day = DateTime(sorted[index].date.year, sorted[index].date.month,
+        sorted[index].date.day);
     List<DailyLogActivity> activities = [];
+    // The group key of each activity, null when it has none
+    List<String?> activityGroups = [];
     while (index < sorted.length && _sameDay(sorted[index].date, day)) {
       DailyLogEntry entry = sorted[index];
       balance += entry.amount;
-      if (entry.isActivity)
-        activities.add(
-            DailyLogActivity(amount: entry.amount.abs(), name: entry.name));
+      if (entry.isActivity) {
+        int existing = entry.groupKey == null
+            ? -1
+            : activityGroups.indexOf(entry.groupKey);
+        if (existing >= 0) {
+          activities[existing] = DailyLogActivity(
+            amount: activities[existing].amount + entry.amount.abs(),
+            name: activities[existing].name,
+          );
+        } else {
+          activities.add(
+              DailyLogActivity(amount: entry.amount.abs(), name: entry.name));
+          activityGroups.add(entry.groupKey);
+        }
+      }
       index++;
     }
     if (activities.isNotEmpty)

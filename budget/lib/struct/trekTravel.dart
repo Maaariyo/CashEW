@@ -8,7 +8,9 @@
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/dailyLog.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/struct/splitPayments.dart';
 import 'package:drift/drift.dart' show Value;
 
 // Categories with this key are balance corrections and transfers
@@ -181,50 +183,110 @@ Future<Budget?> getActiveTrip() async {
   }
 }
 
+// Key of the log that combines every account
+const String dailyLogAllWalletsKey = "all-wallets";
+
 class DailyLogAccount {
-  DailyLogAccount({required this.wallet, required this.days});
-  final TransactionWallet wallet;
+  DailyLogAccount({
+    required this.key,
+    required this.name,
+    required this.decimals,
+    required this.days,
+    this.wallet,
+  });
+  // The wallet's id, or dailyLogAllWalletsKey
+  final String key;
+  final String name;
+  final int decimals;
+  // Null for all accounts together
+  final TransactionWallet? wallet;
   // Oldest first
   final List<DailyLogDay> days;
+
+  bool get isAllWallets => wallet == null;
 }
 
-// Daily logs for every account that has logged expenses. With a trip, only
-// the trip's expenses are listed, but the balance is still the account's.
-Future<List<DailyLogAccount>> loadDailyLogs({String? tripBudgetPk}) async {
+// Daily logs for every account that has logged expenses, and one for all
+// accounts together in the primary currency (first, when there is more than
+// one account). With a trip, only the trip's expenses are listed, but the
+// balance is still the account's.
+Future<List<DailyLogAccount>> loadDailyLogs(
+    {String? tripBudgetPk, AllWallets? allWallets}) async {
   Map<String, String> categoryNames = {
     for (TransactionCategory category
         in await database.getAllCategories(includeSubCategories: true))
       category.categoryPk: category.name
   };
+  // Parts of payments split across wallets
+  Map<String, String> splitGroups = splitPaymentGroupByTransaction();
   // One query for every wallet, grouped here
   Map<String, List<DailyLogEntry>> entriesByWallet = {};
+  List<DailyLogEntry> allEntries = [];
   for (Transaction transaction in await (database.select(database.transactions)
         ..where((t) => t.paid.equals(true)))
       .get()) {
+    String name = transaction.name.trim() != ""
+        ? transaction.name.trim()
+        : (categoryNames[transaction.categoryFk] ?? "");
+    bool isActivity = transaction.income == false &&
+        transaction.amount < 0 &&
+        transaction.categoryFk != balanceCorrectionCategoryPk &&
+        (tripBudgetPk == null ||
+            (transaction.sharedReferenceBudgetPk == tripBudgetPk &&
+                // Money lent to or borrowed from a friend isn't a
+                // trip expense
+                transaction.objectiveLoanFk == null));
+    String? groupKey = splitGroups[transaction.transactionPk];
     entriesByWallet.putIfAbsent(transaction.walletFk, () => []).add(
           DailyLogEntry(
             date: transaction.dateCreated,
             amount: transaction.amount,
-            name: transaction.name.trim() != ""
-                ? transaction.name.trim()
-                : (categoryNames[transaction.categoryFk] ?? ""),
-            isActivity: transaction.income == false &&
-                transaction.amount < 0 &&
-                transaction.categoryFk != balanceCorrectionCategoryPk &&
-                (tripBudgetPk == null ||
-                    (transaction.sharedReferenceBudgetPk == tripBudgetPk &&
-                        // Money lent to or borrowed from a friend isn't a
-                        // trip expense
-                        transaction.objectiveLoanFk == null)),
+            name: name,
+            isActivity: isActivity,
+            groupKey: groupKey,
           ),
         );
+    // Transfers between wallets cancel out in the total
+    double ratio = allWallets == null
+        ? 1
+        : amountRatioToPrimaryCurrencyGivenPk(allWallets, transaction.walletFk);
+    allEntries.add(DailyLogEntry(
+      date: transaction.dateCreated,
+      amount: transaction.amount * ratio,
+      name: name,
+      isActivity: isActivity,
+      groupKey: groupKey,
+    ));
   }
   List<DailyLogAccount> accounts = [];
+  int maxDecimals = 0;
   for (TransactionWallet wallet in await database.getAllWallets()) {
     List<DailyLogDay> days =
         buildDailyLogDays(entriesByWallet[wallet.walletPk] ?? []);
-    if (days.isNotEmpty)
-      accounts.add(DailyLogAccount(wallet: wallet, days: days));
+    if (days.isNotEmpty) {
+      accounts.add(DailyLogAccount(
+        key: wallet.walletPk,
+        name: wallet.name,
+        decimals: wallet.decimals,
+        wallet: wallet,
+        days: days,
+      ));
+      if (wallet.decimals > maxDecimals) maxDecimals = wallet.decimals;
+    }
+  }
+  // Offered whenever more than one wallet has transactions, since its
+  // balance is the total of all of them
+  List<DailyLogDay> allDays = buildDailyLogDays(allEntries);
+  if (entriesByWallet.length > 1 && allDays.isNotEmpty) {
+    accounts.insert(
+      0,
+      DailyLogAccount(
+        key: dailyLogAllWalletsKey,
+        name: "All wallets",
+        decimals: maxDecimals,
+        days: allDays,
+      ),
+    );
   }
   return accounts;
 }

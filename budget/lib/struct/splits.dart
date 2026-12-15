@@ -204,3 +204,7 @@ Map<String, String?> matchFriendNames(
   }
   return result;
 }
+
+// "@all" style mentions meaning everyone on the group trip
+bool isGroupMention(String name) => const ["all", "everyone", "group", "trip"]
+    .contains(name.trim().toLowerCase());

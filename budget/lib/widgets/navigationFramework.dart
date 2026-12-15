@@ -1,3 +1,5 @@
+import 'package:budget/pages/capturedPaymentsPage.dart';
+import 'package:budget/struct/autoBackup.dart';
 import 'package:budget/firebase_options.dart';
 import 'package:animations/animations.dart';
 import 'package:budget/colors.dart';
@@ -462,6 +464,11 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       entireAppLoaded = true;
 
       print("Entire app loaded");
+
+      // Back up to Download/Cashew-Wise when it's due (Android)
+      runAutoBackupIfDue();
+      // Payments captured from notifications while the app was closed
+      notifyCapturedPayments(context);
 
       database.watchAllForAutoSync().listen((event) {
         // Must be logged in to perform an automatic sync - googleUser != null

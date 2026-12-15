@@ -194,10 +194,64 @@ Balance ..... 8549.50
   count towards the balance.
 - **Balance** is the wallet's balance at the end of that day, including everything in the wallet
   (also outside the trip). Only paid transactions count, as in the rest of the app.
+- **One wallet or all wallets:** with more than one wallet, an *All wallets* choice puts every
+  wallet in one log, converted to your primary currency, with the balance of all wallets together.
+  The choice is remembered. A [split payment](#split-payments) shows as one line there, and as each
+  wallet's own part in that wallet's log.
 
 | Trek & Travel | Trip daily log | Daily Log |
 |---|---|---|
 | ![](docs/screenshots/trek-travel.jpg) | ![](docs/screenshots/trip-daily-log.jpg) | ![](docs/screenshots/daily-log.jpg) |
+
+## Split payments
+
+*Wallets → ⋮ → Split payment*, or *More Actions → Split payment*: one expense paid from two wallets,
+e.g. a ₹1,000 dinner with ₹600 from Bank and ₹400 from Cash. Type the total and the first wallet's
+part; the second gets the rest (with two currencies, type each part). It's saved as one transaction
+per wallet, so both balances are right, linked so the all-wallets Daily Log shows a single line.
+Expenses on an active trip's dates go on the trip.
+
+## Group trips
+
+On a trip, *Group* adds friends to it. While the trip is active, shared expenses from
+*Friends → Add expense* (everyone on the trip is preselected) or Quick Add with `@all`
+(`900 dinner @all`, also `@everyone`) are recorded for the whole group, including what friends owe
+each other, which Friends alone doesn't track. The group page shows:
+
+- each member's balance for the trip ("gets back ₹900", "owes ₹600"),
+- **the fewest payments that settle the trip** (at most one fewer than the number of people), with
+  *Paid* to record each one. Payments involving you are also recorded in Friends, like Settle up,
+- the trip's shared expenses.
+
+*Summary* on a trip makes a shareable image: total spent against the budget, per day and per
+category, and who still pays whom. *Share image* sends it to WhatsApp or anywhere else.
+
+## Captured payments (Android)
+
+*More Actions → Captured*: payments from Google Pay, PhonePe, Paytm, BHIM, CRED, bank apps and bank
+SMS (HDFC, SBI, ICICI, Axis, Kotak and others) appear here to add with one tap, after you switch on
+*Cashew - Wise payment capture* in Android's Notification access.
+
+- Only notifications that look like a payment are kept (an amount plus debited, paid, received…),
+  on the phone. OTPs, collect requests, failed payments, mandates and bill reminders are ignored.
+- Amount, direction, payee (also from UPI IDs like `rahul.sharma@okaxis`), account digits and UPI
+  reference are read from the text. A payment notified by both the UPI app and the bank shows once.
+- *Add* uses the category learned from the payee's earlier transactions (or asks), and the active
+  trip; *Edit* opens the full form; *Dismiss* drops it. A message at start up says when there are new
+  ones. *Capture from all apps* adds banks that aren't on the built-in list.
+- It works while the app is closed. Nothing is sent anywhere.
+
+## Attachments and automatic backups
+
+Without Google Drive, *Add attachment* in a transaction's notes keeps the receipt photo (camera or
+gallery, resized) or file on the phone, linked from the note. Tapping it shows the photo.
+
+*Settings → Backups → Automatic backups* (Android, on by default, weekly) saves the data file to
+`Download/Cashew-Wise` and keeps the newest 5 (daily and 3/5/10 can be chosen), and copies
+attachments to `Download/Cashew-Wise/attachments`. These files stay when the app is uninstalled, so
+moving to a new version is: install it, *Import Cashew - Wise Data File* and pick the newest backup,
+then *Restore attachments*. No backup is made while the app is empty, so a fresh install never
+writes an empty "newest" backup.
 
 ## How the paywall worked
 

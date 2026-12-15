@@ -7,6 +7,8 @@ import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addWalletPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/groupTrips.dart';
+import 'package:budget/struct/tripLedger.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/splits.dart';
 import 'package:budget/struct/trekTravel.dart';
@@ -108,14 +110,25 @@ Future recordSplitExpense({
   required String? subCategoryPk,
   required String walletPk,
   required DateTime date,
+  // Everyone's share, including friends' shares of what another friend paid.
+  // On a group trip it is added to the trip's ledger
+  Map<String, double>? groupShares,
 }) async {
+  Budget? trip = await getActiveTripForNewTransaction(date: date);
+  List<String> transactionPks = [];
+  Future record(Transaction transaction) async {
+    int? rowId =
+        await database.createOrUpdateTransaction(transaction, insert: true);
+    if (rowId != null)
+      transactionPks
+          .add((await database.getTransactionFromRowId(rowId)).transactionPk);
+  }
+
   // All or nothing, so a split is never half recorded
   await database.transaction(() async {
     String payerName = friendNames[payerId] ?? "";
     if (plan.myShare > 0) {
-      Budget? trip = await getActiveTripForNewTransaction(date: date);
-      await database.createOrUpdateTransaction(
-        insert: true,
+      await record(
         Transaction(
           transactionPk: "-1",
           name: description,
@@ -135,8 +148,7 @@ Future recordSplitExpense({
     int second = 1;
     for (MapEntry<String, double> entry in plan.friendAmounts.entries) {
       String name = friendNames[entry.key] ?? "";
-      await database.createOrUpdateTransaction(
-        insert: true,
+      await record(
         Transaction(
           transactionPk: "-1",
           name: entry.value < 0
@@ -157,6 +169,26 @@ Future recordSplitExpense({
       );
     }
   });
+
+  // Group trip: the whole split, so the trip can be settled between everyone
+  if (trip != null && groupShares != null && isGroupTrip(trip.budgetPk)) {
+    await addTripLedgerEntry(
+      trip.budgetPk,
+      TripLedgerEntry(
+        id: transactionPks.isNotEmpty
+            ? transactionPks.first
+            : DateTime.now().microsecondsSinceEpoch.toString(),
+        date: date,
+        title: description,
+        payerId: payerId,
+        shares: {
+          for (MapEntry<String, double> share in groupShares.entries)
+            if (share.value > 0) share.key: share.value
+        },
+        transactionPks: transactionPks,
+      ),
+    );
+  }
 }
 
 // A repayment between you and a friend. Positive when they paid you,

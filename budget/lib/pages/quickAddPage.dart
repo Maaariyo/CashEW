@@ -4,6 +4,7 @@ import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/friends.dart';
+import 'package:budget/struct/groupTrips.dart';
 import 'package:budget/struct/quickAdd.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/splits.dart';
@@ -89,15 +90,28 @@ class _QuickAddPageState extends State<QuickAddPage> {
   }
 
   // Typed name -> friend id, null when there's no single friend by that name
-  Map<String, String?> matchedFriends(QuickAddEntry entry) => matchFriendNames(
-      entry.mentions,
-      {for (Objective f in friends ?? []) f.objectivePk: f.name});
+  Map<String, String?> matchedFriends(QuickAddEntry entry) => matchFriendNames([
+        for (String name in entry.mentions)
+          if (isGroupMention(name) == false) name
+      ], {
+        for (Objective f in friends ?? []) f.objectivePk: f.name
+      });
+
+  // "@all" (or @everyone, @group, @trip) is everyone on the group trip
+  bool mentionsGroup(QuickAddEntry entry) => entry.mentions.any(isGroupMention);
+
+  List<String> groupMembers(QuickAddEntry entry) {
+    Budget? trip = tripFor(entry);
+    return trip == null ? [] : getTripMembers(trip.budgetPk);
+  }
 
   // Why a split can't be added yet, null when it can
   String? splitProblem(QuickAddEntry entry) {
     if (!entry.isSplit) return null;
     if (entry.income) return "Splits are for expenses, remove the + or @names";
     if (friends == null) return "Finding your friends…";
+    if (mentionsGroup(entry) && groupMembers(entry).isEmpty)
+      return "@all splits with everyone on the trip: add members to the active trip in Trek & Travel → Group";
     List<String> unknown = [
       for (MapEntry<String, String?> match in matchedFriends(entry).entries)
         if (match.value == null) match.key
@@ -119,6 +133,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
     if (splitProblem(entry) != null || (entry.amount ?? 0) <= 0) return null;
     List<String> ids = [
       splitMeId,
+      if (mentionsGroup(entry)) ...groupMembers(entry),
       for (String? id in matchedFriends(entry).values)
         if (id != null) id
     ].toSet().toList();
@@ -206,6 +221,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
       description: description,
       payerId: paidBy,
       plan: planSplit(payerId: paidBy, shares: shares),
+      groupShares: shares,
       friendNames: {for (Objective f in friends ?? []) f.objectivePk: f.name},
       note: note,
       categoryPk: category.categoryPk,

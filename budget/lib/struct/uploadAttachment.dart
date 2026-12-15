@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:budget/struct/localAttachments.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
@@ -15,7 +16,13 @@ import 'package:googleapis/drive/v3.dart' as drive;
 Future<String?> getPhotoAndUpload({required ImageSource source}) async {
   dynamic result = await openLoadingPopupTryCatch(() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? photo = await picker.pickImage(source: source);
+    // Without Google Drive the photo stays on the phone: keep it small
+    final XFile? photo = await picker.pickImage(
+      source: source,
+      maxWidth: googleSignInAvailable ? null : 2000,
+      maxHeight: googleSignInAvailable ? null : 2000,
+      imageQuality: googleSignInAvailable ? null : 80,
+    );
     if (photo == null) {
       if (source == ImageSource.camera) throw ("no-photo-taken".tr());
       if (source == ImageSource.gallery) throw ("no-file-selected".tr());
@@ -26,6 +33,8 @@ Future<String?> getPhotoAndUpload({required ImageSource source}) async {
     late Stream<List<int>> mediaStream;
     fileBytes = await photo.readAsBytes();
     mediaStream = Stream.value(List<int>.from(fileBytes));
+    if (googleSignInAvailable == false)
+      return await saveLocalAttachment(fileBytes, photo.name);
 
     try {
       return await uploadFileToDrive(
@@ -70,6 +79,8 @@ Future<String?> getFileAndUpload() async {
 
     late Stream<List<int>> mediaStream;
     mediaStream = Stream.value(fileBytes);
+    if (googleSignInAvailable == false)
+      return await saveLocalAttachment(fileBytes, result.files.single.name);
 
     try {
       return await uploadFileToDrive(

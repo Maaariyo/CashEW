@@ -1149,7 +1149,8 @@ Future<String> getDeviceInfo() async {
 }
 
 List<String> extractLinks(String text) {
-  RegExp regExp = RegExp(r'https?:\/\/(?:www\.)?\S+(?=\s)');
+  // Web links, and attachments kept on the phone (attachment://name)
+  RegExp regExp = RegExp(r'(?:https?:\/\/(?:www\.)?|attachment:\/\/)\S+(?=\s)');
   Iterable<RegExpMatch> matches = regExp.allMatches(text);
   List<String> links = [];
   for (RegExpMatch match in matches) {

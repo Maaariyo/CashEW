@@ -1,3 +1,7 @@
+import 'package:budget/struct/nativeBridge.dart';
+import 'package:budget/pages/autoBackupPage.dart';
+import 'package:budget/pages/capturedPaymentsPage.dart';
+import 'package:budget/pages/splitPaymentPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart' hide AppSettings;
 import 'package:budget/pages/aboutPage.dart';
@@ -376,6 +380,33 @@ class MorePages extends StatelessWidget {
             ),
           if (hasSideNavigation == false)
             Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Expanded(
+                  child: SettingsContainerOpenPage(
+                    openPage: SplitPaymentPage(),
+                    title: "Split payment",
+                    icon: appStateSettings["outlinedIcons"]
+                        ? Icons.call_split_outlined
+                        : Icons.call_split_rounded,
+                    isOutlined: true,
+                  ),
+                ),
+                if (nativeBridgeAvailable)
+                  Expanded(
+                    child: SettingsContainerOpenPage(
+                      openPage: CapturedPaymentsPage(),
+                      title: "Captured",
+                      icon: appStateSettings["outlinedIcons"]
+                          ? Icons.mark_chat_read_outlined
+                          : Icons.mark_chat_read_rounded,
+                      isOutlined: true,
+                    ),
+                  ),
+              ],
+            ),
+          if (hasSideNavigation == false)
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
@@ -710,6 +741,15 @@ class SettingsPageContent extends StatelessWidget {
         ExportDB(),
 
         ImportDB(),
+
+        SettingsContainerOpenPage(
+          openPage: AutoBackupPage(),
+          title: "Automatic backups",
+          description: "To Download/Cashew-Wise on this phone",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.backup_outlined
+              : Icons.backup_rounded,
+        ),
 
         if (googleSignInAvailable)
           GoogleAccountLoginButton(

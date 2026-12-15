@@ -12,9 +12,10 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/saveFile.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-// Copyable text logs of each day's expenses, one per account (fund).
-// With a trip, only the trip's expenses are listed.
+// Copyable text logs of each day's expenses, one per account (fund) or all
+// accounts together. With a trip, only the trip's expenses are listed.
 class DailyLogPage extends StatefulWidget {
   const DailyLogPage({this.trip, super.key});
   final Budget? trip;
@@ -24,9 +25,12 @@ class DailyLogPage extends StatefulWidget {
 }
 
 class _DailyLogPageState extends State<DailyLogPage> {
-  late Future<List<DailyLogAccount>> accountsFuture =
-      loadDailyLogs(tripBudgetPk: widget.trip?.budgetPk);
-  String? selectedWalletPk;
+  late Future<List<DailyLogAccount>> accountsFuture = loadDailyLogs(
+    tripBudgetPk: widget.trip?.budgetPk,
+    allWallets: Provider.of<AllWallets>(context, listen: false),
+  );
+  // A wallet's id or dailyLogAllWalletsKey, remembered between visits
+  late String? selectedKey = appStateSettings["dailyLogSelectedWallet"];
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +51,12 @@ class _DailyLogPageState extends State<DailyLogPage> {
                     ? "No expenses logged yet"
                     : "No expenses added to this trip yet",
               );
+            // The first wallet by default, all wallets when chosen
             DailyLogAccount account = accounts.firstWhere(
-              (account) => account.wallet.walletPk == selectedWalletPk,
-              orElse: () => accounts.first,
+              (account) => account.key == selectedKey,
+              orElse: () => accounts.firstWhere(
+                  (account) => account.isAllWallets == false,
+                  orElse: () => accounts.first),
             );
             return buildAccount(context, accounts, account);
           },
@@ -61,7 +68,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
   Widget buildAccount(BuildContext context, List<DailyLogAccount> accounts,
       DailyLogAccount account) {
     String locale = context.locale.toString();
-    int decimals = account.wallet.decimals;
+    int decimals = account.decimals;
     String allDays =
         formatDailyLog(account.days, locale: locale, decimals: decimals);
     return Column(
@@ -73,21 +80,26 @@ class _DailyLogPageState extends State<DailyLogPage> {
             child: SelectChips(
               allowMultipleSelected: false,
               items: accounts,
-              getLabel: (DailyLogAccount item) => item.wallet.name,
-              getSelected: (DailyLogAccount item) =>
-                  item.wallet.walletPk == account.wallet.walletPk,
+              getLabel: (DailyLogAccount item) => item.name,
+              getSelected: (DailyLogAccount item) => item.key == account.key,
               onSelected: (DailyLogAccount item) {
-                setState(() => selectedWalletPk = item.wallet.walletPk);
+                setState(() => selectedKey = item.key);
+                updateSettings("dailyLogSelectedWallet", item.key,
+                    updateGlobalState: false);
               },
             ),
           ),
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
           child: TextFont(
-            text: account.wallet.name +
+            text: account.name +
                 " • " +
                 account.days.length.toString() +
-                (account.days.length == 1 ? " day" : " days"),
+                (account.days.length == 1 ? " day" : " days") +
+                (account.isAllWallets
+                    ? " • in your primary currency, payments split across wallets are one line"
+                    : ""),
+            maxLines: 3,
             fontSize: 15,
             textColor: getColor(context, "textLight"),
           ),
@@ -105,7 +117,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       : Icons.copy_all_rounded,
                   onTap: () => copyToClipboard(
                     allDays,
-                    customSnackbarDescription: account.wallet.name,
+                    customSnackbarDescription: account.name,
                   ),
                 ),
               ),
@@ -121,7 +133,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       boxContext: boxContext,
                       dataStore: null,
                       dataString: allDays,
-                      fileName: dailyLogFileName(account.wallet),
+                      fileName: dailyLogFileName(account.name),
                       successMessage: "Daily log exported",
                       errorMessage: "Could not export daily log",
                     ),
@@ -141,8 +153,8 @@ class _DailyLogPageState extends State<DailyLogPage> {
     );
   }
 
-  String dailyLogFileName(TransactionWallet wallet) {
-    String name = (widget.trip?.name ?? "daily-log") + "-" + wallet.name;
+  String dailyLogFileName(String accountName) {
+    String name = (widget.trip?.name ?? "daily-log") + "-" + accountName;
     name = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), "-");
     return "cashew-ew-" + name + ".txt";
   }
@@ -156,7 +168,8 @@ class DailyLogDayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 13, vertical: 5),
+      padding:
+          const EdgeInsetsDirectional.symmetric(horizontal: 13, vertical: 5),
       child: Container(
         decoration: BoxDecoration(
           color: getColor(context, "standardContainerColor"),

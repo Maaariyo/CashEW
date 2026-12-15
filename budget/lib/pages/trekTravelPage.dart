@@ -1,3 +1,6 @@
+import 'package:budget/pages/tripGroupPage.dart';
+import 'package:budget/pages/tripSummaryPage.dart';
+import 'package:budget/struct/groupTrips.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -163,6 +166,7 @@ class TripEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool over = tripIsOver(trip);
+    List<String> members = getTripMembers(trip.budgetPk);
     String status = isActive
         ? "Active • collecting expenses"
         : over
@@ -190,6 +194,47 @@ class TripEntry extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 13),
             child: BudgetContainer(budget: trip),
+          ),
+          Padding(
+            padding:
+                const EdgeInsetsDirectional.only(start: 13, end: 13, top: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Button(
+                    label: members.isEmpty
+                        ? "Group"
+                        : "Group (" + (members.length + 1).toString() + ")",
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    textColor:
+                        Theme.of(context).colorScheme.onSecondaryContainer,
+                    icon: appStateSettings["outlinedIcons"]
+                        ? Icons.groups_outlined
+                        : Icons.groups_rounded,
+                    onTap: () async {
+                      await pushRoute(context, TripGroupPage(trip: trip));
+                      onChanged();
+                    },
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Button(
+                    label: "Summary",
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    textColor:
+                        Theme.of(context).colorScheme.onSecondaryContainer,
+                    icon: appStateSettings["outlinedIcons"]
+                        ? Icons.ios_share_outlined
+                        : Icons.ios_share_rounded,
+                    onTap: () =>
+                        pushRoute(context, TripSummaryPage(trip: trip)),
+                  ),
+                ),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(

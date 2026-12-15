@@ -1,4 +1,4 @@
-Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jameskokoska/Cashew) with every Cashew Pro feature unlocked, the Boho Glass / Boho Night design, Insights (month-to-date comparison, projections and undetected recurring payments), Quick Add (log a transaction by typing "250 taxi yesterday", or split it with "900 dinner @riya @aman"), Friends & splits (Splitwise-style shared expenses and balances), Trek & Travel trips and copyable daily expense logs. See the [README](https://github.com/Maaariyo/CashEW#readme) for details.
+Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jameskokoska/Cashew) with every Cashew Pro feature unlocked, the Boho Glass / Boho Night design, Insights (month-to-date comparison, projections and undetected recurring payments), Quick Add (log a transaction by typing "250 taxi yesterday", or split it with "900 dinner @riya @aman"), Friends & splits (Splitwise-style shared expenses and balances), Trek & Travel trips with group trips (who owes whom, fewest payments to settle) and shareable trip summaries, copyable daily expense logs for one or all wallets, split payments across two wallets, captured UPI and bank payments (Android), receipt attachments on the phone and automatic backups to Download/Cashew-Wise. See the [README](https://github.com/Maaariyo/CashEW#readme) for details.
 
 ## Screenshots
 
@@ -41,5 +41,5 @@ Cashew - Wise installs alongside the original Cashew (different app id). To move
 
 ## Known limitations
 
-- Unless the repository has a signing key configured, each release is signed with a different temporary key. A newer APK then won't install over an older one: export your data, uninstall, install the new version and import.
+- Unless the repository has a signing key configured, each release is signed with a different temporary key. A newer APK then won't install over an older one: back up (Settings → Backups → Automatic backups → *Back up now*, saved to Download/Cashew-Wise), uninstall, install the new version, then *Import Cashew - Wise Data File* and *Restore attachments*.
 - Google sign-in (Drive backup and sync, attachments, Gmail scanning), Feedback and shared budgets need your own Google Cloud / Firebase setup ([docs/FIREBASE.md](https://github.com/Maaariyo/CashEW/blob/HEAD/docs/FIREBASE.md)), so these releases hide them. Local backups (*Export Cashew - Wise Data File*), CSV import and export work out of the box.

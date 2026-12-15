@@ -97,4 +97,51 @@ void main() {
     expect(formatDailyLogAmount(-32.1), "-32.10");
     expect(formatDailyLogAmount(0.005, decimals: 0), "0");
   });
+
+  test('parts of a payment split across accounts are one line', () {
+    // All accounts: 600 from Bank and 400 from Cash for one dinner
+    List<DailyLogDay> days = buildDailyLogDays([
+      DailyLogEntry(
+          date: DateTime(2026, 12, 15, 8),
+          amount: 5000,
+          name: "Opening",
+          isActivity: false),
+      DailyLogEntry(
+          date: DateTime(2026, 12, 15, 20),
+          amount: -600,
+          name: "Dinner",
+          isActivity: true,
+          groupKey: "split-1"),
+      DailyLogEntry(
+          date: DateTime(2026, 12, 15, 20),
+          amount: -150,
+          name: "Taxi",
+          isActivity: true),
+      DailyLogEntry(
+          date: DateTime(2026, 12, 15, 20),
+          amount: -400,
+          name: "Dinner",
+          isActivity: true,
+          groupKey: "split-1"),
+    ]);
+    expect(days.single.activities.map((a) => "${a.amount} ${a.name}").toList(),
+        ["1000.0 Dinner", "150.0 Taxi"]);
+    expect(days.single.balance, 3850);
+    // The same key on another day stays separate
+    List<DailyLogDay> twoDays = buildDailyLogDays([
+      DailyLogEntry(
+          date: DateTime(2026, 12, 15),
+          amount: -600,
+          name: "Dinner",
+          isActivity: true,
+          groupKey: "k"),
+      DailyLogEntry(
+          date: DateTime(2026, 12, 16),
+          amount: -400,
+          name: "Dinner",
+          isActivity: true,
+          groupKey: "k"),
+    ]);
+    expect(twoDays.length, 2);
+  });
 }

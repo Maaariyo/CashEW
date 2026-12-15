@@ -1,3 +1,4 @@
+import 'package:budget/struct/localAttachments.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -4308,14 +4309,20 @@ class LinkInNotes extends StatelessWidget {
           children: [
             Icon(
               iconData ??
-                  (appStateSettings["outlinedIcons"]
-                      ? Icons.link_outlined
-                      : Icons.link_rounded),
+                  (isLocalAttachmentLink(link)
+                      ? (appStateSettings["outlinedIcons"]
+                          ? Icons.attachment_outlined
+                          : Icons.attachment_rounded)
+                      : appStateSettings["outlinedIcons"]
+                          ? Icons.link_outlined
+                          : Icons.link_rounded),
             ),
             SizedBox(width: 10),
             Expanded(
               child: TextFont(
-                text: getDomainNameFromURL(link),
+                text: isLocalAttachmentLink(link)
+                    ? "Attachment: " + localAttachmentName(link)
+                    : getDomainNameFromURL(link),
                 fontSize: 16,
                 maxLines: 1,
               ),
@@ -4434,8 +4441,9 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
               }
             },
           ),
-          // Attachments are uploaded to Google Drive
-          if (googleSignInAvailable)
+          // Attachments go to Google Drive, or stay on the phone without
+          // Google sign-in
+          if (googleSignInAvailable || localAttachmentsAvailable)
             HorizontalBreak(
               padding: EdgeInsetsDirectional.zero,
               color: appStateSettings["materialYou"]
@@ -4447,7 +4455,7 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                     )
                   : getColor(context, "lightDarkAccent"),
             ),
-          if (googleSignInAvailable)
+          if (googleSignInAvailable || localAttachmentsAvailable)
             LinkInNotes(
               color: (appStateSettings["materialYou"]
                   ? Theme.of(context).colorScheme.secondaryContainer
@@ -4587,7 +4595,11 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                             copyToClipboard(link);
                           },
                           onTap: () async {
-                            openUrl(link);
+                            if (isLocalAttachmentLink(link)) {
+                              openLocalAttachment(context, link);
+                            } else {
+                              openUrl(link);
+                            }
                           },
                           extraWidget: Row(
                             children: [

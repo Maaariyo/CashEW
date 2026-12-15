@@ -6,6 +6,7 @@ import 'package:budget/pages/billSplitter.dart';
 import 'package:budget/pages/objectivePage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/friends.dart';
+import 'package:budget/struct/groupTrips.dart';
 import 'package:budget/struct/numberInput.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/splits.dart';
@@ -538,12 +539,23 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
   TransactionCategory? subCategory;
   bool saving = false;
 
+  // The active group trip, whose members are preselected
+  Budget? groupTrip;
+
   @override
   void initState() {
     super.initState();
     getFriends().then((list) {
       if (mounted) setState(() => friends = list);
     });
+    if (widget.initialFriend == null)
+      getGroupTripForDate(date).then((trip) {
+        if (trip == null || mounted == false) return;
+        setState(() {
+          groupTrip = trip;
+          participantIds = [splitMeId, ...getTripMembers(trip.budgetPk)];
+        });
+      });
   }
 
   String nameOf(String id) => id == splitMeId
@@ -644,6 +656,7 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
         subCategoryPk: subCategory?.categoryPk,
         walletPk: wallet?.walletPk ?? appStateSettings["selectedWalletPk"],
         date: date,
+        groupShares: split.shares,
       );
       if (mounted) popRoute(context);
     } finally {
@@ -711,7 +724,8 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
           getSelected: (String id) => id == payerId,
           onSelected: (String id) => setState(() => payerId = id),
         ),
-        label("Split between"),
+        label("Split between" +
+            (groupTrip == null ? "" : " (" + groupTrip!.name + " group)")),
         SelectChips(
           items: everyone,
           getLabel: nameOf,

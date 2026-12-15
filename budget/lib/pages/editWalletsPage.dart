@@ -1,3 +1,4 @@
+import 'package:budget/pages/splitPaymentPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -91,6 +92,14 @@ class _EditWalletsPageState extends State<EditWalletsPage> {
             showButtons: true,
             keepOutFirst: true,
             items: [
+              DropdownItemMenu(
+                id: "split-payment",
+                label: "Split payment",
+                icon: appStateSettings["outlinedIcons"]
+                    ? Icons.call_split_outlined
+                    : Icons.call_split_rounded,
+                action: () => pushRoute(context, SplitPaymentPage()),
+              ),
               DropdownItemMenu(
                 id: "add-account",
                 label: "add-account".tr(),

@@ -155,6 +155,19 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "materialYou": supportsSystemColor(),
     "trekTravelTrips": [],
     "trekTravelActiveTrip": null,
+    // Group trips: trip -> friend ids, trip -> shared expense ledger
+    "trekTravelMembers": {},
+    "trekTravelLedger": {},
+    // Payments split across wallets: group id -> transaction ids
+    "splitPayments": {},
+    "dailyLogSelectedWallet": null,
+    // Captured payment notifications already added or dismissed
+    "paymentCaptureHandled": [],
+    // Backups to Download/Cashew-Wise ("autoBackups" is upstream's Drive one)
+    "localAutoBackups": true,
+    "localAutoBackupDays": 7,
+    "localAutoBackupKeep": 5,
+    "lastLocalAutoBackup": null,
     "colorTintCategoryIcon": false,
     "sendTransactionsToServerQueue": {},
     "currentUserEmail": "",
