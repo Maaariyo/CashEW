@@ -1,3 +1,4 @@
+import 'package:budget/firebase_options.dart';
 import 'package:animations/animations.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/initializeDefaultDatabase.dart';
@@ -427,6 +428,11 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       await initializeDefaultDatabase();
       // Trek & Travel: fix trips saved with the wrong budget filter
       await repairTripBudgetFilters();
+      // Shared budgets sync through Firestore: off in builds without your own
+      // Firebase project, even if it was switched on in the debug page
+      if (DefaultFirebaseOptions.isConfigured == false &&
+          appStateSettings["sharedBudgets"] == true)
+        await updateSettings("sharedBudgets", false, updateGlobalState: false);
       runNotificationPayLoads(context);
       runQuickActionsPayLoads(context);
       initializeLocalizedMonthNames();

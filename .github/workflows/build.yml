@@ -110,7 +110,15 @@ jobs:
           cp app-release.apk "$DIST/Cashew-Wise-$VERSION-universal.apk"
           cd "$DIST"
           sha256sum *.apk > SHA256SUMS.txt
+          cp "$GITHUB_WORKSPACE/docs/screenshots/app/Cashew-Wise-screenshots.jpg" "$DIST/Cashew-Wise-$VERSION-screenshots.jpg"
           ls -l
+
+      # Screenshots in the notes link to this release's tag, so an older
+      # release keeps showing its own images
+      - name: Release notes
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: sed "s|{{TAG}}|$RELEASE_TAG|g" "$GITHUB_WORKSPACE/.github/release-notes.md" > "$RUNNER_TEMP/release-notes.md"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -124,7 +132,7 @@ jobs:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           name: Cashew - Wise ${{ inputs.release_tag || github.ref_name }}
-          body_path: .github/release-notes.md
+          body_path: ${{ runner.temp }}/release-notes.md
           files: dist/*
           fail_on_unmatched_files: true
           make_latest: true

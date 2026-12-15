@@ -1,3 +1,4 @@
+import 'package:budget/firebase_options.dart';
 import 'dart:async';
 
 import 'package:budget/functions.dart';
@@ -201,8 +202,13 @@ class _RatingPopupState extends State<RatingPopup> {
   }
 }
 
+// Feedback is sent to a Firestore database, which builds without your own
+// Firebase project (every release from this repository) don't have
+bool get feedbackAvailable => DefaultFirebaseOptions.isConfigured;
+
 Future<bool> shareFeedback(String feedbackText, String feedbackType,
     {String? feedbackEmail, int? selectedStars}) async {
+  if (feedbackAvailable == false) return false;
   loadingIndeterminateKey.currentState?.setVisibility(true);
   bool error = false;
 

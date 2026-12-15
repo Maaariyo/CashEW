@@ -1553,6 +1553,8 @@ Future<bool> saveDriveFileToDevice({
 }
 
 bool openBackupReminderPopupCheck(BuildContext context) {
+  // The reminder offers Google Drive backups, which need Google sign-in
+  if (googleSignInAvailable == false) return false;
   if ((appStateSettings["currentUserEmail"] == null ||
           appStateSettings["currentUserEmail"] == "") &&
       ((appStateSettings["numLogins"] + 1) % 7 == 0) &&

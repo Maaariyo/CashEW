@@ -17,6 +17,14 @@ If you find the app useful, consider supporting the original developer by buying
 [Google Play](https://play.google.com/store/apps/details?id=com.budget.tracker_app) or the
 [App Store](https://apps.apple.com/us/app/cashew-expense-budget-tracker/id6463662930).
 
+<p align="center">
+  <img src="docs/screenshots/app/home.jpg" width="200" alt="Home">
+  <img src="docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
+  <img src="docs/screenshots/app/trip.jpg" width="200" alt="Trek & Travel">
+  <img src="docs/screenshots/app/home-dark.jpg" width="200" alt="Boho Night dark mode">
+</p>
+<p align="center"><a href="docs/screenshots/app/Cashew-Wise-screenshots.jpg">All screenshots</a></p>
+
 ## What is different from Cashew
 
 | | Cashew | CashEW |
@@ -246,8 +254,9 @@ Setup steps are in [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 Builds without your Firebase settings (`firebase.env.json` / the `FIREBASE_ENV_JSON` secret) hide
 everything that needs a Google sign-in, since it can't work there: the onboarding and settings
-sign-in buttons, Google Drive backups, attachments (uploaded to Drive) and Gmail transaction
-scanning. Releases from this repository are such builds.
+sign-in buttons, Google Drive backups and the backup reminder, attachments (uploaded to Drive) and
+Gmail transaction scanning, plus Feedback and shared budgets (Firestore). Releases from this
+repository are such builds.
 
 ## CI secrets
 

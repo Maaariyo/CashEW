@@ -1,3 +1,4 @@
+import 'package:budget/firebase_options.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -332,21 +333,24 @@ class DebugPage extends StatelessWidget {
                 : Icons.mark_email_unread_rounded,
           ),
         ),
-        DangerousDebugFlag(
-          child: SettingsContainerSwitch(
-            onSwitched: (value) async {
-              updateSettings("sharedBudgets", value,
-                  updateGlobalState: true, pagesNeedingRefresh: [0, 1, 2, 3]);
-            },
-            title: "Enable Shared Budgets",
-            description:
-                "In testing, share budgets and transactions with other users.",
-            initialValue: appStateSettings["sharedBudgets"] == true,
-            icon: appStateSettings["outlinedIcons"]
-                ? Icons.share_outlined
-                : Icons.share_rounded,
+        // Shared budgets sync through Firestore, so they need your own
+        // Firebase project in the build
+        if (DefaultFirebaseOptions.isConfigured)
+          DangerousDebugFlag(
+            child: SettingsContainerSwitch(
+              onSwitched: (value) async {
+                updateSettings("sharedBudgets", value,
+                    updateGlobalState: true, pagesNeedingRefresh: [0, 1, 2, 3]);
+              },
+              title: "Enable Shared Budgets",
+              description:
+                  "In testing, share budgets and transactions with other users.",
+              initialValue: appStateSettings["sharedBudgets"] == true,
+              icon: appStateSettings["outlinedIcons"]
+                  ? Icons.share_outlined
+                  : Icons.share_rounded,
+            ),
           ),
-        ),
         SettingsContainerSwitch(
           enableBorderRadius: true,
           onSwitched: (value) {

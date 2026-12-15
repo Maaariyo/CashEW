@@ -268,6 +268,8 @@ class SuggestIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Suggestions are sent as feedback
+    if (feedbackAvailable == false) return SizedBox.shrink();
     return Tappable(
       onTap: () {
         openBottomSheet(

@@ -880,17 +880,19 @@ class AboutLinks extends StatelessWidget {
                   : Icons.live_help_rounded,
               text: "guide-and-faq".tr(),
             ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () =>
-                  openBottomSheet(context, RatingPopup(), fullSnap: true),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.rate_review_outlined
-                  : Icons.rate_review_rounded,
-              text: "feedback".tr(),
-            ),
+            if (feedbackAvailable)
+              const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
+            if (feedbackAvailable)
+              _buildTappable(
+                context: context,
+                isExternalLink: false,
+                onTap: () =>
+                    openBottomSheet(context, RatingPopup(), fullSnap: true),
+                icon: appStateSettings["outlinedIcons"]
+                    ? Icons.rate_review_outlined
+                    : Icons.rate_review_rounded,
+                text: "feedback".tr(),
+              ),
             const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(
               context: context,

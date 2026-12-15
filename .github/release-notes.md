@@ -1,5 +1,25 @@
 Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jameskokoska/Cashew) with every Cashew Pro feature unlocked, the Boho Glass / Boho Night design, Insights (month-to-date comparison, projections and undetected recurring payments), Quick Add (log a transaction by typing "250 taxi yesterday", or split it with "900 dinner @riya @aman"), Friends & splits (Splitwise-style shared expenses and balances), Trek & Travel trips and copyable daily expense logs. See the [README](https://github.com/Maaariyo/CashEW#readme) for details.
 
+## Screenshots
+
+<p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home.jpg" width="200" alt="Home">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip.jpg" width="200" alt="Trek & Travel">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log.jpg" width="200" alt="Trip daily log">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/insights.jpg" width="200" alt="Insights">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/friends.jpg" width="200" alt="Friends">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/insights-recurring.jpg" width="200" alt="Looks recurring">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home-dark.jpg" width="200" alt="Boho Night dark mode">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip-dark.jpg" width="200" alt="Trip in dark mode">
+</p>
+
+All of them in one image: `Cashew-Wise-…-screenshots.jpg` below.
+
 ## Which file to download
 
 | File | For |
@@ -9,6 +29,7 @@ Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jam
 | `Cashew-Wise-…-x86_64.apk` | Emulators and Chromebooks |
 | `Cashew-Wise-…-universal.apk` | Any device (larger download) |
 | `SHA256SUMS.txt` | Checksums to verify the download |
+| `Cashew-Wise-…-screenshots.jpg` | Screenshots of the app (not an install file) |
 
 ## Installing
 
@@ -21,4 +42,4 @@ Cashew - Wise installs alongside the original Cashew (different app id). To move
 ## Known limitations
 
 - Unless the repository has a signing key configured, each release is signed with a different temporary key. A newer APK then won't install over an older one: export your data, uninstall, install the new version and import.
-- Google sign-in (Drive backup and sync, attachments, Gmail scanning) and shared budgets need your own Google Cloud / Firebase setup ([docs/FIREBASE.md](https://github.com/Maaariyo/CashEW/blob/HEAD/docs/FIREBASE.md)), so these releases hide them. Local backups (*Export Cashew - Wise Data File*), CSV import and export work out of the box.
+- Google sign-in (Drive backup and sync, attachments, Gmail scanning), Feedback and shared budgets need your own Google Cloud / Firebase setup ([docs/FIREBASE.md](https://github.com/Maaariyo/CashEW/blob/HEAD/docs/FIREBASE.md)), so these releases hide them. Local backups (*Export Cashew - Wise Data File*), CSV import and export work out of the box.
