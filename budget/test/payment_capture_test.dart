@@ -135,6 +135,22 @@ void main() {
     expect(dedupeCapturedPayments([cab, dinner]).length, 2);
   });
 
+  test('a later copy of a handled payment stays handled', () {
+    CapturedPayment app = parse("Paid ₹450 to Swiggy",
+        package: "com.phonepe.app", time: DateTime(2026, 12, 16, 12, 0))!;
+    CapturedPayment sms = parse(
+        "Sent Rs.450.00 From HDFC Bank A/C x1234 To VPA swiggy@icici On 16/12/26",
+        time: DateTime(2026, 12, 16, 12, 1))!;
+    CapturedPayment other = parse("Paid ₹90 to Chai Point",
+        package: "com.phonepe.app", time: DateTime(2026, 12, 16, 12, 2))!;
+    // The app's notice was added; the bank SMS came after
+    var result = pendingCapturedPayments([app, sms, other], {...app.ids});
+    expect(result.pending.map((p) => p.payee).toList(), ["Chai Point"]);
+    expect(result.newlyHandled, sms.ids);
+    // Nothing handled: both copies are one payment to review
+    expect(pendingCapturedPayments([app, sms, other], {}).pending.length, 2);
+  });
+
   test('money paid to you is income', () {
     expect(
         describe(parse("Rahul Sharma paid you ₹500",

@@ -26,8 +26,7 @@ Future<BackupKey> deriveBackupKeyInBackground(String password,
 
 Future setBackupPassword(String password) async {
   BackupKey key = await deriveBackupKeyInBackground(password);
-  await sharedPreferences.setString(
-      backupKeyPreference, backupKeyToJson(key));
+  await sharedPreferences.setString(backupKeyPreference, backupKeyToJson(key));
 }
 
 Future clearBackupPassword() async {
@@ -44,13 +43,21 @@ Future<Uint8List> _decrypt(List<dynamic> args) =>
 
 // The file's contents: as is when it isn't encrypted, else decrypted with
 // the key on this phone when it fits, or with a password asked for
+// With keepPassword, a restore on a phone without a backup password (after
+// reinstalling) keeps protecting new backups with the password just typed
 Future<Uint8List> openBackupBytes(
   Uint8List bytes, {
   required Future<String?> Function() askPassword,
+  bool keepPassword = false,
 }) async {
   if (!isEncryptedBackup(bytes)) return bytes;
+  bool hadKey = storedBackupKey != null;
   BackupKey key = await backupKeyForFile(bytes, askPassword: askPassword);
-  return await compute(_decrypt, [bytes, key]);
+  Uint8List plain = await compute(_decrypt, [bytes, key]);
+  if (keepPassword && !hadKey)
+    await sharedPreferences.setString(
+        backupKeyPreference, backupKeyToJson(key));
+  return plain;
 }
 
 // Several files (attachments) share one password prompt

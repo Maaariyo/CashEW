@@ -171,6 +171,7 @@ Future requestWithUpi(
   // UPI apps expect a payee name: yours, or one from the UPI ID
   String name = (appStateSettings["username"] ?? "").toString().trim();
   if (name == "") name = upiIdDisplayName(upiId);
+  if (name == "") name = normalizeUpiId(upiId).split("@").first;
   String link =
       buildUpiPayLink(upiId: upiId, name: name, amount: amount, note: note);
   String message = "Hi " +

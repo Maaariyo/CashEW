@@ -70,7 +70,8 @@ bool isEncryptedBackup(List<int> bytes) =>
     _sameBytes(bytes.sublist(0, 4), backupMagic);
 
 BackupHeader readBackupHeader(Uint8List bytes) {
-  if (!isEncryptedBackup(bytes)) throw FormatException("Not an encrypted backup");
+  if (!isEncryptedBackup(bytes))
+    throw FormatException("Not an encrypted backup");
   if (bytes[4] != backupFormatVersion)
     throw FormatException("Made by a newer version of the app");
   return BackupHeader(
@@ -99,7 +100,9 @@ Future<BackupKey> deriveBackupKey(String password,
 Future<Uint8List> encryptBackup(Uint8List plain, BackupKey key,
     {Uint8List? nonce}) async {
   BackupHeader header = BackupHeader(
-      iterations: key.iterations, salt: key.salt, nonce: nonce ?? randomBytes(12));
+      iterations: key.iterations,
+      salt: key.salt,
+      nonce: nonce ?? randomBytes(12));
   Uint8List headerBytes = header.toBytes();
   SecretBox box = await DartAesGcm.with256bits().encrypt(
     plain,
@@ -116,8 +119,8 @@ Future<Uint8List> encryptBackup(Uint8List plain, BackupKey key,
 
 // keyFor gives the key for the file's salt: the one stored on the phone, or
 // one from a password the person types
-Future<Uint8List> decryptBackup(
-    Uint8List data, Future<BackupKey> Function(BackupHeader header) keyFor) async {
+Future<Uint8List> decryptBackup(Uint8List data,
+    Future<BackupKey> Function(BackupHeader header) keyFor) async {
   BackupHeader header = readBackupHeader(data);
   BackupKey key = await keyFor(header);
   try {

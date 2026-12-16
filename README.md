@@ -275,8 +275,8 @@ SMS (HDFC, SBI, ICICI, Axis, Kotak and others) appear here to add with one tap, 
 *Rule* on a captured payment (or *Captured → Rules*) makes a rule from a payee ("Swiggy") and/or
 the last digits of an account or card ("1234"), for payments, money received or both:
 
-- it sets the category, the wallet ("card …1234 → HDFC Credit Card") and optionally the title, so
-  *Add* doesn't ask;
+- it sets the category, the wallet ("card …1234 → HDFC Credit Card", rupee wallets only, as
+  captured amounts are rupees) and optionally the title, so *Add* doesn't ask;
 - rules combine, the most specific first: "Swiggy Instamart → Groceries" wins over
   "Swiggy → Food", and "…1234 → HDFC" adds the wallet to either;
 - **Add automatically** adds matching payments without asking, when you open the app (or the
@@ -314,8 +314,11 @@ backups. Turning it on offers to delete the unprotected copies made before.
 Flags:
 
 - **A forgotten password can't be recovered**, and neither can the backups made with it.
-- On a new phone (or after reinstalling), protection is off until you set the password again; the
-  old `.cwbak` files open with the old password.
+- After reinstalling, importing a protected backup asks for its password and keeps protecting new
+  backups with it. Changing the password re-encrypts the receipt copies; older data-file backups
+  still need the password they were made with.
+- Android's own phone backup (Google backup, device transfer) can include the app's private data,
+  the stored key as well as the data itself, as for any app.
 - After a reinstall, Android only lets the app delete backups it made since, so delete older
   unprotected files in a file manager.
 - *Export Cashew - Wise Data File* (manual) stays unencrypted.

@@ -234,7 +234,9 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : Worker(cont
                 val size = db.length()
                 val modified = db.lastModified()
                 val bytes = db.readBytes()
-                if (bytes.size.toLong() == size && db.length() == size && db.lastModified() == modified &&
+                // A write that started while reading leaves a -journal
+                if (!(journal.exists() && journal.length() > 0) &&
+                    bytes.size.toLong() == size && db.length() == size && db.lastModified() == modified &&
                     String(bytes.copyOfRange(0, minOf(15, bytes.size))) == "SQLite format 3"
                 ) return bytes
             }

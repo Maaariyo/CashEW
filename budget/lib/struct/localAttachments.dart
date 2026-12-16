@@ -164,14 +164,45 @@ Future<int> backupLocalAttachments({bool askPermission = true}) async {
 
 // Picked files (from Download/Cashew-Wise/attachments) back into the app's
 // folder under their own names, so the links in notes work again
-// Encrypted copies ask for the backup password once, unless the key on this
-// phone fits
-Future<int> restoreLocalAttachments(
+// After the backup password is set, changed or removed: the copies of
+// receipts still in the app are made again, so none stay readable without a
+// password or locked with an old one. Copies whose receipt is no longer in
+// the app are kept
+Future<int> rewriteAttachmentCopies() async {
+  if (!nativeBridgeAvailable) return 0;
+  Directory folder = await localAttachmentsDirectory();
+  Set<String> originals = {
+    for (FileSystemEntity entity in await folder.list().toList())
+      if (entity is File) entity.uri.pathSegments.last
+  };
+  for (DownloadFile copy in await listDownloads(attachmentsBackupFolder)) {
+    if (!originals.contains(backedUpAttachmentName(copy.name))) continue;
+    try {
+      await deleteDownload(copy);
+    } catch (e) {
+      print("Couldn't replace " + copy.name + ": " + e.toString());
+    }
+  }
+  return await backupLocalAttachments();
+}
+
+class AttachmentRestore {
+  AttachmentRestore(this.restored, this.notOpened);
+  final int restored;
+  // Encrypted copies that the password didn't open, or none was entered
+  final int notOpened;
+}
+
+// Encrypted copies ask for the backup password once (unless the key on this
+// phone fits); one that can't be opened is skipped, not the whole restore
+Future<AttachmentRestore> restoreLocalAttachments(
   List<String> pickedPaths, {
   required Future<String?> Function() askPassword,
 }) async {
   Directory folder = await localAttachmentsDirectory();
   int restored = 0;
+  int notOpened = 0;
+  bool cancelled = false;
   List<BackupKey> keys = [];
   for (String path in pickedPaths) {
     File source = File(path);
@@ -179,12 +210,23 @@ Future<int> restoreLocalAttachments(
     if (!name.startsWith("receipt-")) continue;
     Uint8List bytes = await source.readAsBytes();
     if (isEncryptedBackup(bytes)) {
-      BackupKey key = await backupKeyForFile(bytes,
-          askPassword: askPassword, alreadyKnown: keys);
-      bytes = await decryptBackup(bytes, (_) async => key);
+      try {
+        BackupKey key = await backupKeyForFile(bytes,
+            // Asked once: after Cancel, the rest are skipped
+            askPassword: () async => cancelled ? null : await askPassword(),
+            alreadyKnown: keys);
+        bytes = await decryptBackup(bytes, (_) async => key);
+      } on BackupPasswordCancelled {
+        cancelled = true;
+        notOpened++;
+        continue;
+      } on WrongBackupPassword {
+        notOpened++;
+        continue;
+      }
     }
     await File(folder.path + "/" + name).writeAsBytes(bytes);
     restored++;
   }
-  return restored;
+  return AttachmentRestore(restored, notOpened);
 }

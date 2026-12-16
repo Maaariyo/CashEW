@@ -8,6 +8,7 @@ import 'package:budget/struct/paymentCapture.dart';
 import 'package:budget/struct/paymentCaptureQueue.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/trekTravel.dart';
+import 'package:budget/struct/upi.dart';
 
 List<CaptureRule> getCaptureRules() =>
     captureRulesFromJson(appStateSettings["paymentCaptureRules"]);
@@ -50,6 +51,12 @@ Future<Transaction?> addCapturedPaymentWithRule(
   TransactionWallet? wallet = rule.walletPk == null
       ? null
       : await database.getWalletInstanceOrNull(rule.walletPk!);
+  // Captured amounts are rupees: a deleted wallet, or one in another
+  // currency, is left for review instead of guessed
+  if (rule.walletPk != null &&
+      (wallet == null ||
+          (wallet.currency != null && !isUpiCurrency(wallet.currency))))
+    return null;
   Budget? trip = payment.income
       ? null
       : await getActiveTripForNewTransaction(date: payment.time);
@@ -141,8 +148,20 @@ Set<String> _undoneIds() => {
         id.toString()
     };
 
-// Adds the captured payments a rule says to add without asking. Returns them
-Future<List<AutoAddedPayment>> autoAddCapturedPayments() async {
+Future<List<AutoAddedPayment>>? _autoAdding;
+
+// Adds the captured payments a rule says to add without asking. Returns them.
+// One run at a time (start up and the Captured page can both ask)
+Future<List<AutoAddedPayment>> autoAddCapturedPayments() {
+  Future<List<AutoAddedPayment>>? running = _autoAdding;
+  if (running != null) return running.then((_) => <AutoAddedPayment>[]);
+  Future<List<AutoAddedPayment>> run =
+      _autoAddCapturedPayments().whenComplete(() => _autoAdding = null);
+  _autoAdding = run;
+  return run;
+}
+
+Future<List<AutoAddedPayment>> _autoAddCapturedPayments() async {
   List<CaptureRule> rules = getCaptureRules();
   if (!rules.any((r) => r.autoAdd)) return [];
   Set<String> undone = _undoneIds();

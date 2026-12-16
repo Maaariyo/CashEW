@@ -41,6 +41,12 @@ void main() {
     expect(salary.matches(payment("Acme Pvt Ltd", income: true)), true);
     expect(salary.matches(payment("Acme Pvt Ltd")), false);
 
+    // Payees in any script
+    CaptureRule hindi =
+        CaptureRule(id: "6", payeeContains: "राहुल", accountEndsWith: "1234");
+    expect(hindi.isUsable, true);
+    expect(hindi.matches(payment("राहुल शर्मा", account: "1234")), true);
+    expect(hindi.matches(payment("Swiggy", account: "1234")), false);
     // A rule with nothing to match never matches
     expect(CaptureRule(id: "5", categoryPk: "x").matches(payment("Anything")),
         false);

@@ -34,22 +34,28 @@ Future<List<CapturedPayment>> loadPendingCapturedPayments() async {
   } catch (e) {
     return [];
   }
-  Set<String> handled = _handledIds();
   List<CapturedPayment> payments = [];
   for (dynamic json in queue) {
     CapturedNotification? notification = CapturedNotification.fromJson(json);
-    if (notification == null || handled.contains(notification.id)) continue;
+    if (notification == null) continue;
     CapturedPayment? payment = parseCapturedNotification(notification);
     if (payment != null) payments.add(payment);
   }
-  return dedupeCapturedPayments(payments);
+  var result = pendingCapturedPayments(payments, _handledIds());
+  if (result.newlyHandled.isNotEmpty)
+    await markCapturedPaymentsHandled(result.newlyHandled);
+  return result.pending;
 }
 
 // Shows them again (an automatic add was undone)
 Future unmarkCapturedPaymentsHandled(Iterable<String> ids) async {
   Set<String> remove = ids.toSet();
-  await updateSettings("paymentCaptureHandled",
-      [for (String id in _handledIds()) if (!remove.contains(id)) id],
+  await updateSettings(
+      "paymentCaptureHandled",
+      [
+        for (String id in _handledIds())
+          if (!remove.contains(id)) id
+      ],
       updateGlobalState: false);
 }
 

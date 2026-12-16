@@ -244,6 +244,23 @@ bool _payeesMatch(String a, String b) {
   return first(a) == first(b);
 }
 
+// The payments still to review: the whole queue deduplicated first, so a bank
+// SMS arriving after the UPI app's notice was added (or dismissed) doesn't
+// come back on its own. newlyHandled: those later copies, to mark handled
+({List<CapturedPayment> pending, List<String> newlyHandled})
+    pendingCapturedPayments(List<CapturedPayment> all, Set<String> handled) {
+  List<CapturedPayment> pending = [];
+  List<String> newlyHandled = [];
+  for (CapturedPayment payment in dedupeCapturedPayments(all)) {
+    if (payment.ids.any(handled.contains)) {
+      newlyHandled.addAll(payment.ids.where((id) => !handled.contains(id)));
+    } else {
+      pending.add(payment);
+    }
+  }
+  return (pending: pending, newlyHandled: newlyHandled);
+}
+
 // One payment notified by the UPI app and by the bank's SMS shows once: the
 // same reference number, or the same amount and direction within 3 minutes
 // from another app (to a matching payee) or to the same payee. Two different

@@ -106,8 +106,9 @@ class CaptureRule {
   }
 }
 
+// Letters and digits of any script ("राहुल", "Swiggy"), lower case
 String _letters(String text) =>
-    text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), "");
+    text.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), "");
 
 String _digits(String text) => text.replaceAll(RegExp(r'[^0-9]'), "");
 

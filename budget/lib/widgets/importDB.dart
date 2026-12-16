@@ -49,6 +49,7 @@ Future<String?> importDBFileFromDevice(BuildContext context) async {
   fileBytes = await openBackupBytes(
     fileBytes,
     askPassword: () => askBackupPassword(context),
+    keepPassword: true,
   );
 
   await cancelAndPreventSyncOperation();

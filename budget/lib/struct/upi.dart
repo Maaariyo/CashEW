@@ -3,7 +3,8 @@
 
 // name@handle: 2-256 letters, digits, dots, hyphens or underscores, then a
 // bank or app handle of letters (okaxis, ybl, paytm, oksbi…)
-final RegExp _upiId = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$');
+final RegExp _upiId =
+    RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$');
 
 String normalizeUpiId(String text) => text.trim().toLowerCase();
 

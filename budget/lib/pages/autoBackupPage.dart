@@ -83,9 +83,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       title: changing ? "New backup password" : "Protect backups",
       description:
           "Backups and receipt copies in Download are encrypted with this password. Without it they can't be restored, and it can't be recovered: keep it somewhere safe." +
-              (changing
-                  ? " Older backups still need the old password."
-                  : ""),
+              (changing ? " Older backups still need the old password." : ""),
       label: "Password",
       obscure: true,
       confirm: true,
@@ -99,31 +97,44 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     }, context: context);
     if (!saved) return false;
     if (mounted) setState(() {});
-    await offerToDeleteUnprotected();
+    // A protected backup first, then receipt copies with the new password,
+    // and only then the old unprotected backups can go
     await backUpNow();
+    await rewriteCopies();
+    await offerToDeleteUnprotected();
     return true;
   }
 
-  // Copies made before the password was set are still readable
-  Future offerToDeleteUnprotected() async {
-    List<DownloadFile> unprotected = [];
+  Future rewriteCopies() async {
     try {
-      unprotected = [
-        ...(await listAutoBackups())
-            .where((f) => !f.name.endsWith(encryptedBackupExtension)),
-        ...(await listDownloads(attachmentsBackupFolder))
-            .where((f) => !f.name.endsWith(encryptedBackupExtension)),
-      ];
+      await rewriteAttachmentCopies();
+    } catch (e) {
+      print("Couldn't copy attachments again: " + e.toString());
+    }
+  }
+
+  // Backups made before the password was set are still readable
+  Future offerToDeleteUnprotected() async {
+    List<DownloadFile> backupsNow = [];
+    try {
+      backupsNow = await listAutoBackups();
     } catch (e) {
       print("Couldn't list backups: " + e.toString());
     }
+    // Never without a protected backup to fall back on
+    if (!backupsNow.any((f) => f.name.endsWith(encryptedBackupExtension)))
+      return;
+    List<DownloadFile> unprotected = [
+      for (DownloadFile f in backupsNow)
+        if (!f.name.endsWith(encryptedBackupExtension)) f
+    ];
     if (unprotected.isEmpty || !mounted) return;
     dynamic result = await openPopup(
       context,
-      title: "Delete unprotected copies?",
+      title: "Delete unprotected backups?",
       description: unprotected.length.toString() +
-          (unprotected.length == 1 ? " backup file" : " backup files") +
-          " in Download/Cashew-Wise were made without a password. Delete them? Protected copies are made right after.",
+          (unprotected.length == 1 ? " backup" : " backups") +
+          " in Download/Cashew-Wise were made without a password. A protected one was just made. Delete them?",
       onSubmitLabel: "Delete",
       onSubmit: () => popRoute(context, true),
       onCancelLabel: "Keep",
@@ -153,6 +164,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     if (result != true) return false;
     await clearBackupPassword();
     if (mounted) setState(() {});
+    await rewriteCopies();
     return true;
   }
 
@@ -160,9 +172,9 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     FilePickerResult? result =
         await FilePicker.platform.pickFiles(allowMultiple: true);
     if (result == null) return;
-    int restored = 0;
+    AttachmentRestore restore;
     try {
-      restored = await restoreLocalAttachments(
+      restore = await restoreLocalAttachments(
         [
           for (PlatformFile file in result.files)
             if (file.path != null) file.path!
@@ -179,13 +191,17 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       ));
       return;
     }
+    int restored = restore.restored;
     openSnackbar(SnackbarMessage(
       title: restored == 1
           ? "1 attachment restored"
           : restored.toString() + " attachments restored",
-      description: restored == 0
-          ? "Pick the receipt-… files in Download/Cashew-Wise/attachments"
-          : null,
+      description: restore.notOpened > 0
+          ? restore.notOpened.toString() +
+              " couldn't be opened: they need the password they were made with"
+          : restored == 0
+              ? "Pick the receipt-… files in Download/Cashew-Wise/attachments"
+              : null,
       icon: appStateSettings["outlinedIcons"]
           ? Icons.attachment_outlined
           : Icons.attachment_rounded,

@@ -7,6 +7,7 @@ import 'package:budget/struct/captureRules.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/paymentCapture.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/struct/upi.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/categoryIcon.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
@@ -258,7 +259,11 @@ class _CaptureRulePageState extends State<CaptureRulePage> {
 
   @override
   Widget build(BuildContext context) {
-    List<TransactionWallet> wallets = Provider.of<AllWallets>(context).list;
+    // Captured amounts are rupees: only rupee wallets
+    List<TransactionWallet> wallets = Provider.of<AllWallets>(context)
+        .list
+        .where((w) => w.currency == null || isUpiCurrency(w.currency))
+        .toList();
     Widget label(String text) => Padding(
           padding: const EdgeInsetsDirectional.only(
               start: 20, end: 20, top: 14, bottom: 4),
