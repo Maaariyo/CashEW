@@ -1,3 +1,6 @@
+import 'package:budget/widgets/textPrompt.dart';
+import 'package:budget/struct/backupEncryption.dart';
+import 'package:budget/struct/backupCrypto.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/struct/settings.dart';
@@ -28,7 +31,8 @@ Future<String?> importDBFileFromDevice(BuildContext context) async {
 
   String fileName = result.files.single.name;
   if (fileName.endsWith('.sql') == false &&
-      fileName.endsWith('.sqlite') == false) {
+      fileName.endsWith('.sqlite') == false &&
+      fileName.endsWith(encryptedBackupExtension) == false) {
     openSnackbar(SnackbarMessage(
       title: "import-warning".tr(),
       description: "import-warning-description".tr(),
@@ -38,21 +42,33 @@ Future<String?> importDBFileFromDevice(BuildContext context) async {
     ));
   }
 
-  await cancelAndPreventSyncOperation();
+  Uint8List fileBytes = kIsWeb
+      ? result.files.single.bytes!
+      : await File(result.files.single.path ?? "").readAsBytes();
+  // A password-protected automatic backup (.cwbak)
+  fileBytes = await openBackupBytes(
+    fileBytes,
+    askPassword: () => askBackupPassword(context),
+  );
 
-  if (kIsWeb) {
-    Uint8List fileBytes = result.files.single.bytes!;
-    await overwriteDefaultDB(fileBytes);
-  } else {
-    File file = File(result.files.single.path ?? "");
-    Uint8List fileBytes = await file.readAsBytes();
-    await overwriteDefaultDB(fileBytes);
-  }
+  await cancelAndPreventSyncOperation();
+  await overwriteDefaultDB(fileBytes);
   await resetLanguageToSystem(context);
   await updateSettings("databaseJustImported", true,
       pagesNeedingRefresh: [], updateGlobalState: false);
   return result.files.single.name;
 }
+
+Future<String?> askBackupPassword(BuildContext context) => openTextPrompt(
+      context,
+      title: "Backup password",
+      description:
+          "This backup is protected. Enter the password it was made with.",
+      label: "Password",
+      obscure: true,
+      submitLabel: "Open",
+      validate: (value) => value.isEmpty ? "Enter the password" : null,
+    );
 
 Future importDB(BuildContext context, {ignoreOverwriteWarning = false}) async {
   dynamic result = ignoreOverwriteWarning == true

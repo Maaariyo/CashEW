@@ -95,6 +95,10 @@ dependencies {
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'androidx.window:window:1.0.0'
     implementation 'androidx.window:window-java:1.0.0'
+    // Automatic backups while the app is closed
+    implementation 'androidx.work:work-runtime:2.8.1'
+    // A plugin brings the older ktx artifact; the same version avoids duplicate classes
+    implementation 'androidx.work:work-runtime-ktx:2.8.1'
 
     // In-App-Review dependecies. More info https://developer.android.com/guide/playcore/in-app-review/kotlin-java#java
     implementation 'com.google.android.play:review:2.0.1'

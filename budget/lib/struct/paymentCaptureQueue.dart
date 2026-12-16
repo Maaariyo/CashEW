@@ -45,6 +45,14 @@ Future<List<CapturedPayment>> loadPendingCapturedPayments() async {
   return dedupeCapturedPayments(payments);
 }
 
+// Shows them again (an automatic add was undone)
+Future unmarkCapturedPaymentsHandled(Iterable<String> ids) async {
+  Set<String> remove = ids.toSet();
+  await updateSettings("paymentCaptureHandled",
+      [for (String id in _handledIds()) if (!remove.contains(id)) id],
+      updateGlobalState: false);
+}
+
 Future markCapturedPaymentsHandled(Iterable<String> ids) async {
   List<String> handled = [..._handledIds(), ...ids];
   // The service keeps the last 100 notifications, so this is plenty

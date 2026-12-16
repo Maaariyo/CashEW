@@ -1,3 +1,4 @@
+import 'package:budget/widgets/upiPay.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -233,6 +234,26 @@ class _TripGroupPageState extends State<TripGroupPage> {
                         maxLines: 2,
                       ),
                     ),
+                    // UPI (rupees only): pay from a UPI app, or ask to be paid
+                    if (upiAvailable(context) &&
+                        transfer.from == splitMeId &&
+                        friendById(transfer.to) != null) ...[
+                      LowKeyButton(
+                        text: "Pay",
+                        onTap: () => payWithUpi(transfer),
+                      ),
+                      SizedBox(width: 6),
+                    ],
+                    if (upiAvailable(context) && transfer.to == splitMeId) ...[
+                      LowKeyButton(
+                        text: "Ask",
+                        onTap: () => requestWithUpi(context,
+                            friendName: nameOf(transfer.from),
+                            amount: transfer.amount,
+                            note: widget.trip.name),
+                      ),
+                      SizedBox(width: 6),
+                    ],
                     LowKeyButton(
                       text: "Paid",
                       onTap: () => markPaid(transfer, money(transfer.amount)),
@@ -306,6 +327,21 @@ class _TripGroupPageState extends State<TripGroupPage> {
       onCancel: () => popRoute(context),
     );
     if (result != true || !mounted) return;
+    await recordPaid(transfer);
+  }
+
+  Objective? friendById(String id) =>
+      friends.where((f) => f.objectivePk == id).firstOrNull;
+
+  Future payWithUpi(TripTransfer transfer) async {
+    Objective? friend = friendById(transfer.to);
+    if (friend == null) return;
+    bool paid = await payFriendWithUpi(context,
+        friend: friend, amount: transfer.amount, note: widget.trip.name);
+    if (paid && mounted) await recordPaid(transfer);
+  }
+
+  Future recordPaid(TripTransfer transfer) async {
     AllWallets allWallets = Provider.of<AllWallets>(context, listen: false);
     TransactionWallet? wallet =
         allWallets.indexedByPk[appStateSettings["selectedWalletPk"]];

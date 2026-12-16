@@ -1,3 +1,4 @@
+import 'package:budget/struct/autoBackup.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/accountsPage.dart';
 import 'package:budget/pages/autoTransactionsPageEmail.dart';
@@ -153,6 +154,8 @@ class App extends StatelessWidget {
           onAppResume: () async {
             await setHighRefreshRate();
           },
+          // For Android's background backup, which can't save them itself
+          onAppPaused: () => saveSettingsForBackgroundBackup(),
           child: InitializeBiometrics(
             child: InitializeNotificationService(
               child: InitializeAppLinks(

@@ -147,6 +147,23 @@ database change and everything stays connected.
 Only balances that involve you are tracked: if a friend pays for something you're not part of,
 nothing changes for you. Debt simplification between other people isn't needed for that reason.
 
+### Paying with UPI
+
+When your primary wallet is in rupees, *Settle up* can pay through UPI:
+
+- **Pay with UPI** opens Google Pay, PhonePe, Paytm, BHIM or any UPI app with the friend's UPI ID,
+  the amount and a note filled in (a standard `upi://pay` link). Back in the app, it asks whether
+  the payment went through, and records the repayment only when you say yes: a UPI app doesn't
+  report the result back to other apps.
+- **Ask to pay with UPI** shows a UPI QR code for your UPI ID with the amount, to scan on the spot,
+  and *Share request* sends it with a message ("please pay me ₹600 for…") to WhatsApp or anywhere.
+- A friend's UPI ID is added on their page (or asked for the first time you pay them); yours is the
+  QR icon on the Friends page. Both are kept in the app's settings, so in backups.
+- On a group trip, *Pay* and *Ask* do the same for each payment in the settle plan.
+
+Some UPI apps refuse payments to a person (not a shop) started from another app, for fraud
+protection; then pay from the UPI app directly and tap *Paid*.
+
 | Friends | Add expense | Friend | In Cashew's Loans |
 |---|---|---|---|
 | ![](docs/screenshots/friends.jpg) | ![](docs/screenshots/split-expense.jpg) | ![](docs/screenshots/friend-page.jpg) | ![](docs/screenshots/friends-in-loans.jpg) |
@@ -249,6 +266,19 @@ SMS (HDFC, SBI, ICICI, Axis, Kotak and others) appear here to add with one tap, 
 - Android 13+ greys out the switch for apps installed from an APK ("Restricted setting"): the page's
   *Open App info* button → ⋮ → *Allow restricted settings*, then switch it on.
 
+### Rules
+
+*Rule* on a captured payment (or *Captured → Rules*) makes a rule from a payee ("Swiggy") and/or
+the last digits of an account or card ("1234"), for payments, money received or both:
+
+- it sets the category, the wallet ("card …1234 → HDFC Credit Card") and optionally the title, so
+  *Add* doesn't ask;
+- rules combine, the most specific first: "Swiggy Instamart → Groceries" wins over
+  "Swiggy → Food", and "…1234 → HDFC" adds the wallet to either;
+- **Add automatically** adds matching payments without asking, when you open the app (or the
+  Captured page). They're listed under *Added automatically* with **Undo**, which deletes the
+  transaction and puts the payment back to review.
+
 ## Attachments and automatic backups
 
 Without Google Drive, *Add attachment* in a transaction's notes keeps the receipt photo (camera or
@@ -260,6 +290,27 @@ attachments to `Download/Cashew-Wise/attachments`. These files stay when the app
 moving to a new version is: install it, *Import Cashew - Wise Data File* and pick the newest backup,
 then *Restore attachments*. No backup is made while the app is empty, so a fresh install never
 writes an empty "newest" backup.
+
+Backups also run **in the background** (Android's WorkManager checks twice a day, when the battery
+isn't low), so they happen even if the app isn't opened for a week. The background job copies the
+data file only while no write is under way, checks the copy with SQLite, and keeps the same number
+of backups. Settings (trips, rules, UPI IDs) are saved into the data file whenever the app goes to
+the background, so they're included.
+
+**Password-protect backups** encrypts the backups and the receipt copies (AES-256-GCM, with the key
+made from your password by PBKDF2-HMAC-SHA256 with 210,000 iterations): files end in `.cwbak`, and
+*Import Cashew - Wise Data File* and *Restore attachments* ask for the password. Only the key is
+kept on the phone, in the app's private storage, never the password and never in the data file or
+backups. Turning it on offers to delete the unprotected copies made before.
+
+Flags:
+
+- **A forgotten password can't be recovered**, and neither can the backups made with it.
+- On a new phone (or after reinstalling), protection is off until you set the password again; the
+  old `.cwbak` files open with the old password.
+- After a reinstall, Android only lets the app delete backups it made since, so delete older
+  unprotected files in a file manager.
+- *Export Cashew - Wise Data File* (manual) stays unencrypted.
 
 ## How the paywall worked
 

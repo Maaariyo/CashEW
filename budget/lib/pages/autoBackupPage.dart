@@ -1,3 +1,9 @@
+import 'package:budget/functions.dart';
+import 'package:budget/widgets/openPopup.dart';
+import 'package:budget/widgets/importDB.dart';
+import 'package:budget/widgets/textPrompt.dart';
+import 'package:budget/struct/backupEncryption.dart';
+import 'package:budget/struct/backupCrypto.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/struct/autoBackup.dart';
 import 'package:budget/struct/localAttachments.dart';
@@ -33,6 +39,8 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   }
 
   Future refresh() async {
+    // The background backup may have run since
+    await reloadAutoBackupState();
     List<DownloadFile> list = [];
     try {
       list = await listAutoBackups();
@@ -68,14 +76,109 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     }
   }
 
+  // A new password: backups from now on are encrypted with it
+  Future<bool> choosePassword({required bool changing}) async {
+    String? password = await openTextPrompt(
+      context,
+      title: changing ? "New backup password" : "Protect backups",
+      description:
+          "Backups and receipt copies in Download are encrypted with this password. Without it they can't be restored, and it can't be recovered: keep it somewhere safe." +
+              (changing
+                  ? " Older backups still need the old password."
+                  : ""),
+      label: "Password",
+      obscure: true,
+      confirm: true,
+      validate: (value) => value.length < 8 ? "At least 8 characters" : null,
+    );
+    if (password == null) return false;
+    bool saved = false;
+    await openLoadingPopupTryCatch(() async {
+      await setBackupPassword(password);
+      saved = true;
+    }, context: context);
+    if (!saved) return false;
+    if (mounted) setState(() {});
+    await offerToDeleteUnprotected();
+    await backUpNow();
+    return true;
+  }
+
+  // Copies made before the password was set are still readable
+  Future offerToDeleteUnprotected() async {
+    List<DownloadFile> unprotected = [];
+    try {
+      unprotected = [
+        ...(await listAutoBackups())
+            .where((f) => !f.name.endsWith(encryptedBackupExtension)),
+        ...(await listDownloads(attachmentsBackupFolder))
+            .where((f) => !f.name.endsWith(encryptedBackupExtension)),
+      ];
+    } catch (e) {
+      print("Couldn't list backups: " + e.toString());
+    }
+    if (unprotected.isEmpty || !mounted) return;
+    dynamic result = await openPopup(
+      context,
+      title: "Delete unprotected copies?",
+      description: unprotected.length.toString() +
+          (unprotected.length == 1 ? " backup file" : " backup files") +
+          " in Download/Cashew-Wise were made without a password. Delete them? Protected copies are made right after.",
+      onSubmitLabel: "Delete",
+      onSubmit: () => popRoute(context, true),
+      onCancelLabel: "Keep",
+      onCancel: () => popRoute(context, false),
+    );
+    if (result != true) return;
+    for (DownloadFile file in unprotected) {
+      try {
+        await deleteDownload(file);
+      } catch (e) {
+        print("Couldn't delete " + file.name + ": " + e.toString());
+      }
+    }
+  }
+
+  Future<bool> stopProtecting() async {
+    dynamic result = await openPopup(
+      context,
+      title: "Stop protecting backups?",
+      description:
+          "New backups won't have a password. Backups made with one still need it.",
+      onSubmitLabel: "Stop",
+      onSubmit: () => popRoute(context, true),
+      onCancelLabel: "cancel".tr(),
+      onCancel: () => popRoute(context, false),
+    );
+    if (result != true) return false;
+    await clearBackupPassword();
+    if (mounted) setState(() {});
+    return true;
+  }
+
   Future restoreAttachments() async {
     FilePickerResult? result =
         await FilePicker.platform.pickFiles(allowMultiple: true);
     if (result == null) return;
-    int restored = await restoreLocalAttachments([
-      for (PlatformFile file in result.files)
-        if (file.path != null) file.path!
-    ]);
+    int restored = 0;
+    try {
+      restored = await restoreLocalAttachments(
+        [
+          for (PlatformFile file in result.files)
+            if (file.path != null) file.path!
+        ],
+        askPassword: () => askBackupPassword(context),
+      );
+    } catch (e) {
+      openSnackbar(SnackbarMessage(
+        title: "Couldn't restore attachments",
+        description: e.toString(),
+        icon: appStateSettings["outlinedIcons"]
+            ? Icons.warning_outlined
+            : Icons.warning_rounded,
+      ));
+      return;
+    }
     openSnackbar(SnackbarMessage(
       title: restored == 1
           ? "1 attachment restored"
@@ -124,12 +227,39 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
             onSwitched: (value) async {
               await updateSettings("localAutoBackups", value,
                   updateGlobalState: false);
+              await scheduleNativeAutoBackups(value);
               setState(() {});
             },
             icon: appStateSettings["outlinedIcons"]
                 ? Icons.backup_outlined
                 : Icons.backup_rounded,
           ),
+          SettingsContainerSwitch(
+            title: "Password-protect backups",
+            description: backupEncryptionEnabled
+                ? "Encrypted (AES-256). Without the password they can't be restored"
+                : "Anyone with the files, or a phone backup of Download, can read them",
+            initialValue: backupEncryptionEnabled,
+            onSwitched: (value) async => value
+                ? await choosePassword(changing: false)
+                : await stopProtecting(),
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.lock_outlined
+                : Icons.lock_rounded,
+          ),
+          if (backupEncryptionEnabled)
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 13),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: LowKeyButton(
+                  text: "Change password",
+                  onTap: () => choosePassword(changing: true),
+                ),
+              ),
+            ),
+          hint(
+              "Backups also run in the background about once a day or week, even when the app stays closed."),
           Padding(
             padding: const EdgeInsetsDirectional.only(
                 start: 20, end: 20, top: 10, bottom: 4),
@@ -181,9 +311,13 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
               child: Row(
                 children: [
                   Icon(
-                    appStateSettings["outlinedIcons"]
-                        ? Icons.description_outlined
-                        : Icons.description_rounded,
+                    file.name.endsWith(encryptedBackupExtension)
+                        ? (appStateSettings["outlinedIcons"]
+                            ? Icons.lock_outlined
+                            : Icons.lock_rounded)
+                        : (appStateSettings["outlinedIcons"]
+                            ? Icons.description_outlined
+                            : Icons.description_rounded),
                     size: 20,
                     color: getColor(context, "textLight"),
                   ),

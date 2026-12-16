@@ -1,3 +1,5 @@
+import 'package:budget/widgets/viewAllTransactionsButton.dart';
+import 'package:budget/widgets/upiPay.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -112,6 +114,14 @@ class _FriendsPageState extends State<FriendsPage> {
       dragDownToDismiss: true,
       title: "Friends",
       actions: [
+        IconButton(
+          padding: EdgeInsetsDirectional.all(15),
+          tooltip: "Your UPI ID",
+          onPressed: () => editMyUpiId(context),
+          icon: Icon(appStateSettings["outlinedIcons"]
+              ? Icons.qr_code_outlined
+              : Icons.qr_code_rounded),
+        ),
         IconButton(
           padding: EdgeInsetsDirectional.all(15),
           tooltip: "Add a friend",
@@ -418,6 +428,23 @@ class _FriendPageState extends State<FriendPage> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                      start: 13, end: 13, bottom: 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: LowKeyButton(
+                      text: friendUpiId(widget.friend.objectivePk) == null
+                          ? "Add UPI ID"
+                          : "UPI ID: " +
+                              friendUpiId(widget.friend.objectivePk)!,
+                      onTap: () async {
+                        await editFriendUpiId(context, widget.friend);
+                        if (mounted) setState(() {});
+                      },
+                    ),
                   ),
                 ),
                 // Splitwise style reminder through the share sheet
@@ -1040,6 +1067,47 @@ class _SettleUpPageState extends State<SettleUpPage> {
             ),
           ),
         ),
+        // UPI (rupees only): pay from a UPI app, or ask them to pay you
+        if (upiAvailable(context))
+          Padding(
+            padding:
+                const EdgeInsetsDirectional.only(start: 13, end: 13, top: 10),
+            child: Opacity(
+              opacity: amount > 0 && wallet != null && !saving ? 1 : 0.5,
+              child: Button(
+                label: theyPaid
+                    ? "Ask " + widget.friend.name + " to pay with UPI"
+                    : "Pay with UPI",
+                expandedLayout: true,
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                textColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                icon: appStateSettings["outlinedIcons"]
+                    ? Icons.qr_code_outlined
+                    : Icons.qr_code_rounded,
+                onTap: () async {
+                  if (amount <= 0 || wallet == null || saving) return;
+                  if (theyPaid) {
+                    await requestWithUpi(context,
+                        friendName: widget.friend.name,
+                        amount: amount,
+                        note: "Settle up");
+                    return;
+                  }
+                  bool paid = await payFriendWithUpi(context,
+                      friend: widget.friend, amount: amount, note: "Settle up");
+                  if (!paid || !mounted) return;
+                  setState(() => saving = true);
+                  try {
+                    await settleUp(
+                        friend: widget.friend, amount: -amount, wallet: wallet);
+                    if (mounted) popRoute(context);
+                  } finally {
+                    if (mounted) setState(() => saving = false);
+                  }
+                },
+              ),
+            ),
+          ),
       ],
     );
   }

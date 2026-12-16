@@ -163,6 +163,10 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "dailyLogSelectedWallet": null,
     // Captured payment notifications already added or dismissed
     "paymentCaptureHandled": [],
+    "paymentCaptureRules": [],
+    "paymentCaptureAutoAdded": [],
+    "friendUpiIds": {},
+    "myUpiId": "",
     // Backups to Download/Cashew-Wise ("autoBackups" is upstream's Drive one)
     "localAutoBackups": true,
     "localAutoBackupDays": 7,

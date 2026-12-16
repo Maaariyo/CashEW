@@ -1,3 +1,6 @@
+import 'package:budget/struct/captureRules.dart';
+import 'package:budget/struct/captureRuleActions.dart';
+import 'package:budget/pages/captureRulesPage.dart';
 import 'package:budget/widgets/openSnackbar.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/colors.dart';
@@ -33,6 +36,7 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
   bool? accessEnabled;
   bool allApps = paymentCaptureAllApps;
   List<CapturedPayment> pending = [];
+  List<AutoAddedPayment> autoAdded = [];
   bool busy = false;
 
   @override
@@ -56,26 +60,65 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
 
   Future refresh() async {
     bool enabled = await paymentCaptureAccessEnabled();
+    // Rules that add without asking go first
+    try {
+      await autoAddCapturedPayments();
+    } catch (e) {
+      print("Couldn't add captured payments: " + e.toString());
+    }
     List<CapturedPayment> list = await loadPendingCapturedPayments();
     if (!mounted) return;
     setState(() {
       accessEnabled = enabled;
       pending = list.reversed.toList();
+      autoAdded = getAutoAddedPayments().reversed.toList();
     });
+  }
+
+  Future makeRule(CapturedPayment payment) async {
+    await pushRoute(context, CaptureRulePage(fromPayment: payment));
+    await refresh();
+  }
+
+  Future undo(AutoAddedPayment payment) async {
+    await undoAutoAddedPayment(payment);
+    await refresh();
+  }
+
+  Future forget(AutoAddedPayment payment) async {
+    await forgetAutoAddedPayment(payment);
+    await refresh();
   }
 
   Future add(CapturedPayment payment) async {
     if (busy) return;
     setState(() => busy = true);
     try {
+      CaptureRuleResult rule = captureRuleFor(payment);
+      // A rule with a category: added straight away
+      if (rule.categoryPk != null) {
+        Transaction? added = await addCapturedPaymentWithRule(payment, rule);
+        if (added != null) {
+          openSnackbar(SnackbarMessage(
+            title: "added-transaction".tr(),
+            description: added.name,
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.post_add_outlined
+                : Icons.post_add_rounded,
+          ));
+          return;
+        }
+      }
       Budget? trip = payment.income
           ? null
           : await getActiveTripForNewTransaction(date: payment.time);
+      String title = rule.title ?? payment.payee;
       Transaction? added = await processAddTransactionFromParams(
         context,
         {
           "amount": payment.signedAmount.toString(),
-          if (payment.payee != "") "title": payment.payee,
+          if (title != "") "title": title,
+          if (rule.walletPk != null) "walletPk": rule.walletPk,
           "date": payment.time.toIso8601String(),
           "notes": "Captured from " +
               payment.source +
@@ -192,6 +235,19 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
             ),
           ),
         if (nativeBridgeAvailable)
+          SettingsContainerOpenPage(
+            openPage: CaptureRulesPage(),
+            onClosed: refresh,
+            title: "Rules",
+            description: getCaptureRules().isEmpty
+                ? "Category and wallet by payee or card, or add without asking"
+                : getCaptureRules().length.toString() +
+                    (getCaptureRules().length == 1 ? " rule" : " rules"),
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.rule_outlined
+                : Icons.rule_rounded,
+          ),
+        if (nativeBridgeAvailable)
           SettingsContainerSwitch(
             title: "Capture from all apps",
             description:
@@ -285,6 +341,11 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
                       ),
                       SizedBox(width: 6),
                       LowKeyButton(
+                        text: "Rule",
+                        onTap: () => makeRule(payment),
+                      ),
+                      SizedBox(width: 6),
+                      LowKeyButton(
                         text: "Edit",
                         onTap: () => edit(payment),
                       ),
@@ -299,6 +360,49 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
               ),
             ),
           ),
+        if (autoAdded.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+                start: 20, end: 20, top: 18, bottom: 6),
+            child: TextFont(
+              text: "Added automatically",
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              textColor: getColor(context, "textLight"),
+            ),
+          ),
+          for (AutoAddedPayment payment in autoAdded)
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 20, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextFont(
+                            text: payment.title, fontSize: 15, maxLines: 2),
+                        TextFont(
+                          text: (payment.amount > 0 ? "+" : "-") +
+                              convertToMoney(allWallets, payment.amount.abs()) +
+                              " • " +
+                              DateFormat.MMMd(locale)
+                                  .add_jm()
+                                  .format(payment.time),
+                          fontSize: 13,
+                          textColor: getColor(context, "textLight"),
+                        ),
+                      ],
+                    ),
+                  ),
+                  LowKeyButton(text: "Undo", onTap: () => undo(payment)),
+                  SizedBox(width: 6),
+                  LowKeyButton(text: "OK", onTap: () => forget(payment)),
+                ],
+              ),
+            ),
+        ],
         SizedBox(height: 40),
       ],
     );
@@ -308,7 +412,27 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
 // At start up: a tap-to-review message when payments were captured
 Future notifyCapturedPayments(BuildContext context) async {
   if (!nativeBridgeAvailable || !await paymentCaptureAccessEnabled()) return;
+  List<AutoAddedPayment> added = [];
+  try {
+    added = await autoAddCapturedPayments();
+  } catch (e) {
+    print("Couldn't add captured payments: " + e.toString());
+  }
   int count = (await loadPendingCapturedPayments()).length;
+  if (added.isNotEmpty) {
+    openSnackbar(SnackbarMessage(
+      title: added.length == 1
+          ? "Added 1 captured payment"
+          : "Added " + added.length.toString() + " captured payments",
+      description: (count > 0 ? count.toString() + " more to review. " : "") +
+          "Tap to see or undo",
+      icon: appStateSettings["outlinedIcons"]
+          ? Icons.bolt_outlined
+          : Icons.bolt_rounded,
+      onTap: () => pushRoute(context, CapturedPaymentsPage()),
+    ));
+    return;
+  }
   if (count == 0) return;
   openSnackbar(SnackbarMessage(
     title: count == 1

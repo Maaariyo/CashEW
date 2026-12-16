@@ -4,6 +4,8 @@
 // restored with Settings → Import Data File.
 import 'package:flutter/services.dart';
 import 'package:budget/database/tables.dart';
+import 'package:budget/struct/backupCrypto.dart';
+import 'package:budget/struct/backupEncryption.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/localAttachments.dart';
 import 'package:budget/struct/nativeBridge.dart';
@@ -25,8 +27,26 @@ int get autoBackupEveryDays =>
 int get autoBackupKeep =>
     (appStateSettings["localAutoBackupKeep"] as num?)?.toInt() ?? 5;
 
-DateTime? get lastAutoBackup => DateTime.tryParse(
-    (appStateSettings["lastLocalAutoBackup"] ?? "").toString());
+// Shared with Android's background backup, which writes it too
+const String lastAutoBackupPreference = "cw_last_backup_ms";
+
+DateTime? get lastAutoBackup {
+  int? ms = sharedPreferences.getInt(lastAutoBackupPreference);
+  DateTime? fromSettings = DateTime.tryParse(
+      (appStateSettings["lastLocalAutoBackup"] ?? "").toString());
+  DateTime? fromPreference =
+      ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  if (fromSettings == null) return fromPreference;
+  if (fromPreference == null) return fromSettings;
+  return fromPreference.isAfter(fromSettings) ? fromPreference : fromSettings;
+}
+
+// After the background backup ran, the cached preferences are old
+Future reloadAutoBackupState() async {
+  try {
+    await sharedPreferences.reload();
+  } catch (e) {}
+}
 
 bool autoBackupDue(DateTime now) {
   DateTime? last = lastAutoBackup;
@@ -36,10 +56,10 @@ bool autoBackupDue(DateTime now) {
 
 String _two(int n) => n.toString().padLeft(2, "0");
 
-String autoBackupFileName(DateTime now) =>
+String autoBackupFileName(DateTime now, {bool encrypted = false}) =>
     autoBackupPrefix +
     "${now.year}-${_two(now.month)}-${_two(now.day)}-${_two(now.hour)}${_two(now.minute)}" +
-    ".sql";
+    (encrypted ? encryptedBackupExtension : ".sql");
 
 // The backups this install made, newest first
 Future<List<DownloadFile>> listAutoBackups() async {
@@ -51,6 +71,18 @@ Future<List<DownloadFile>> listAutoBackups() async {
 }
 
 // Writes a backup now and keeps only the newest few. Returns where it went
+// The settings (trips, rules, splits) live in the data file only when saved
+// there, so the background backup has them: done when the app goes to the
+// background
+Future saveSettingsForBackgroundBackup() async {
+  if (!autoBackupsEnabled) return;
+  try {
+    await backupSettings();
+  } catch (e) {
+    print("Couldn't save settings for the backup: " + e.toString());
+  }
+}
+
 Future<String> runAutoBackup({bool askPermission = true}) async {
   try {
     // Settings (trips, groups, links between split payments) go in the file
@@ -62,11 +94,13 @@ Future<String> runAutoBackup({bool askPermission = true}) async {
   List<int> bytes = [];
   await for (List<int> chunk in info.mediaStream) bytes.addAll(chunk);
   DateTime now = DateTime.now();
+  bool encrypt = backupEncryptionEnabled;
   String path = await saveToDownloads(
     subdir: backupFolder,
-    name: autoBackupFileName(now),
+    name: autoBackupFileName(now, encrypted: encrypt),
     bytes: Uint8List.fromList(bytes),
     askPermission: askPermission,
+    encrypt: encrypt,
   );
   List<DownloadFile> backups = await listAutoBackups();
   for (DownloadFile old in backups.skip(autoBackupKeep)) {
@@ -77,18 +111,38 @@ Future<String> runAutoBackup({bool askPermission = true}) async {
     }
   }
   try {
-    await backupLocalAttachments();
+    await backupLocalAttachments(askPermission: askPermission);
   } catch (e) {
     print("Couldn't back up attachments: " + e.toString());
   }
   await updateSettings("lastLocalAutoBackup", now.toIso8601String(),
       updateGlobalState: false);
+  await sharedPreferences.setInt(
+      lastAutoBackupPreference, now.millisecondsSinceEpoch);
   return path;
 }
 
 // At start up: back up when it's due, quietly unless it fails
 Future runAutoBackupIfDue() async {
-  if (!autoBackupsEnabled || !autoBackupDue(DateTime.now())) return;
+  await reloadAutoBackupState();
+  if (!autoBackupsEnabled) {
+    await scheduleNativeAutoBackups(false);
+    return;
+  }
+  // New receipts are copied even when no backup is due (the background
+  // backup only copies the data file)
+  try {
+    await backupLocalAttachments(askPermission: false);
+  } catch (e) {
+    print("Couldn't back up attachments: " + e.toString());
+  }
+  await _runAutoBackupIfDue();
+  // Then while the app is closed too
+  await scheduleNativeAutoBackups(true);
+}
+
+Future _runAutoBackupIfDue() async {
+  if (!autoBackupDue(DateTime.now())) return;
   // Right after reinstalling, before importing a backup, the data is empty:
   // an empty file must never become the newest backup
   if ((await (database.select(database.transactions)..limit(1)).get()).isEmpty)

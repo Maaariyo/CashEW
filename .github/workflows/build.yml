@@ -48,7 +48,7 @@ jobs:
       # widget_test.dart is upstream's unused counter template, so only CashEW's tests run
       - name: Test
         run: |
-          flutter test test/daily_log_test.dart test/skin_test.dart test/insights_test.dart test/quick_add_test.dart test/splits_test.dart test/number_input_test.dart test/trek_travel_test.dart test/trip_ledger_test.dart test/trip_summary_test.dart test/payment_capture_test.dart
+          flutter test test/daily_log_test.dart test/skin_test.dart test/insights_test.dart test/quick_add_test.dart test/splits_test.dart test/number_input_test.dart test/trek_travel_test.dart test/trip_ledger_test.dart test/trip_summary_test.dart test/payment_capture_test.dart test/upi_test.dart test/capture_rules_test.dart test/backup_crypto_test.dart
           # Dates again in a time zone with clock changes
           TZ=Europe/Berlin flutter test test/quick_add_test.dart test/daily_log_test.dart
 

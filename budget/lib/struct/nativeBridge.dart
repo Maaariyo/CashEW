@@ -32,6 +32,8 @@ Future<String> saveToDownloads({
   // Android 9 and older: ask for storage access when it's missing. Off for
   // backups at start up, which shouldn't pop a permission dialog
   bool askPermission = true,
+  // With the backup key stored on the phone (see backupEncryption.dart)
+  bool encrypt = false,
 }) async {
   return (await _channel.invokeMethod<String>("saveToDownloads", {
     "subdir": subdir,
@@ -39,6 +41,7 @@ Future<String> saveToDownloads({
     "bytes": bytes,
     "mime": mime,
     "askPermission": askPermission,
+    "encrypt": encrypt,
   }))!;
 }
 
@@ -76,6 +79,16 @@ Future<bool> paymentCaptureAccessEnabled() async {
 
 Future openPaymentCaptureSettings() =>
     _channel.invokeMethod("openCaptureSettings");
+
+// Android's background job that backs up while the app is closed
+Future scheduleNativeAutoBackups(bool enabled) async {
+  if (!nativeBridgeAvailable) return;
+  try {
+    await _channel.invokeMethod("scheduleAutoBackups", {"enabled": enabled});
+  } catch (e) {
+    print("Couldn't schedule automatic backups: " + e.toString());
+  }
+}
 
 // This app's page in Android settings
 Future openAppInfo() => _channel.invokeMethod("openAppInfo");

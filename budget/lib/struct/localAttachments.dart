@@ -6,6 +6,8 @@
 // after reinstalling.
 import 'dart:math';
 
+import 'package:budget/struct/backupCrypto.dart';
+import 'package:budget/struct/backupEncryption.dart';
 import 'package:budget/struct/nativeBridge.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
@@ -123,15 +125,26 @@ Future openLocalAttachment(BuildContext context, String link) async {
 String _withoutCopyNumber(String name) =>
     name.replaceFirst(RegExp(r' \(\d+\)(?=\.[^.]+$)'), "");
 
-Future<int> backupLocalAttachments() async {
+// The attachment's own name: without " (1)" and without .cwbak when the copy
+// is encrypted
+String backedUpAttachmentName(String name) {
+  String plain = _withoutCopyNumber(name);
+  return plain.endsWith(encryptedBackupExtension)
+      ? plain.substring(0, plain.length - encryptedBackupExtension.length)
+      : plain;
+}
+
+// Copies new attachments, encrypted when a backup password is set
+Future<int> backupLocalAttachments({bool askPermission = true}) async {
   if (!nativeBridgeAvailable) return 0;
   Directory folder = await localAttachmentsDirectory();
   List<FileSystemEntity> files = await folder.list().toList();
   if (files.isEmpty) return 0;
   Set<String> backedUp = {
     for (DownloadFile file in await listDownloads(attachmentsBackupFolder))
-      _withoutCopyNumber(file.name)
+      backedUpAttachmentName(file.name)
   };
+  bool encrypt = backupEncryptionEnabled;
   int copied = 0;
   for (FileSystemEntity entity in files) {
     if (entity is! File) continue;
@@ -139,8 +152,10 @@ Future<int> backupLocalAttachments() async {
     if (backedUp.contains(name)) continue;
     await saveToDownloads(
       subdir: attachmentsBackupFolder,
-      name: name,
+      name: encrypt ? name + encryptedBackupExtension : name,
       bytes: await entity.readAsBytes(),
+      askPermission: askPermission,
+      encrypt: encrypt,
     );
     copied++;
   }
@@ -149,15 +164,26 @@ Future<int> backupLocalAttachments() async {
 
 // Picked files (from Download/Cashew-Wise/attachments) back into the app's
 // folder under their own names, so the links in notes work again
-Future<int> restoreLocalAttachments(List<String> pickedPaths) async {
+// Encrypted copies ask for the backup password once, unless the key on this
+// phone fits
+Future<int> restoreLocalAttachments(
+  List<String> pickedPaths, {
+  required Future<String?> Function() askPassword,
+}) async {
   Directory folder = await localAttachmentsDirectory();
   int restored = 0;
+  List<BackupKey> keys = [];
   for (String path in pickedPaths) {
     File source = File(path);
-    String name = source.uri.pathSegments.last;
-    name = _withoutCopyNumber(name);
+    String name = backedUpAttachmentName(source.uri.pathSegments.last);
     if (!name.startsWith("receipt-")) continue;
-    await source.copy(folder.path + "/" + name);
+    Uint8List bytes = await source.readAsBytes();
+    if (isEncryptedBackup(bytes)) {
+      BackupKey key = await backupKeyForFile(bytes,
+          askPassword: askPassword, alreadyKnown: keys);
+      bytes = await decryptBackup(bytes, (_) async => key);
+    }
+    await File(folder.path + "/" + name).writeAsBytes(bytes);
     restored++;
   }
   return restored;
