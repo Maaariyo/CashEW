@@ -170,11 +170,15 @@ Future recordSplitExpense({
     }
   });
 
-  // Group trip: the whole split, so the trip can be settled between everyone
-  if (trip != null && groupShares != null && isGroupTrip(trip.budgetPk)) {
+  // Group trip: the whole split, so the trip can be settled between everyone.
+  // Only when everyone in it is on the trip (not, say, rent with a flatmate)
+  if (trip != null &&
+      groupShares != null &&
+      isGroupTripSplit(trip.budgetPk, payerId, groupShares)) {
     await addTripLedgerEntry(
       trip.budgetPk,
       TripLedgerEntry(
+        currency: (await database.getWalletInstanceOrNull(walletPk))?.currency,
         id: transactionPks.isNotEmpty
             ? transactionPks.first
             : DateTime.now().microsecondsSinceEpoch.toString(),

@@ -125,7 +125,7 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
               horizontal: 20, vertical: 4),
           child: TextFont(
             text:
-                "Payments from Google Pay, PhonePe, Paytm, bank apps and bank SMS show up here to add with one tap. Only notifications that look like a payment are kept, on this phone; nothing is sent anywhere.",
+                "Payments from Google Pay, PhonePe, Paytm, bank apps and bank SMS show up here to add with one tap. Only notifications that look like a payment are kept, in the app on this phone. The app doesn't send them anywhere (Android's own phone backup may include app data).",
             fontSize: 14,
             maxLines: 6,
             textColor: getColor(context, "textLight"),
@@ -171,6 +171,21 @@ class _CapturedPaymentsPageState extends State<CapturedPaymentsPage>
                     label: "Open Notification access",
                     expandedLayout: true,
                     onTap: openPaymentCaptureSettings,
+                  ),
+                  SizedBox(height: 12),
+                  // Android 13+ blocks this for apps installed from an APK
+                  TextFont(
+                    text:
+                        "Switch greyed out (\"Restricted setting\")? Open App info, tap ⋮ at the top, choose \"Allow restricted settings\", then try again.",
+                    fontSize: 13,
+                    maxLines: 5,
+                    textColor: getColor(context, "textLight"),
+                  ),
+                  SizedBox(height: 8),
+                  Button(
+                    label: "Open App info",
+                    expandedLayout: true,
+                    onTap: openAppInfo,
                   ),
                 ],
               ),

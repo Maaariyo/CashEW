@@ -168,6 +168,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "localAutoBackupDays": 7,
     "localAutoBackupKeep": 5,
     "lastLocalAutoBackup": null,
+    "lastLocalAutoBackupFailure": null,
     "colorTintCategoryIcon": false,
     "sendTransactionsToServerQueue": {},
     "currentUserEmail": "",

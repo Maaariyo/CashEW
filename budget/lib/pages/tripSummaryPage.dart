@@ -74,8 +74,14 @@ Future<TripSummaryData> loadTripSummary(
     for (Objective friend in await getFriends()) {
       names[friend.objectivePk] = friend.name;
     }
-    transfers = settleTripTransfers(
-        tripNetBalances(await loadTripLedger(trip.budgetPk)));
+    // Same plan as the trip's group page: your part matches Friends
+    transfers = tripSettlePlan(
+      await loadTripLedgerInPrimary(trip.budgetPk, allWallets),
+      meId: splitMeId,
+      decimals: allWallets
+              .indexedByPk[appStateSettings["selectedWalletPk"]]?.decimals ??
+          2,
+    );
   }
   return TripSummaryData(numbers: numbers, transfers: transfers, names: names);
 }
@@ -283,7 +289,7 @@ class TripSummaryCard extends StatelessWidget {
           ),
           TextFont(
             text: "spent of " +
-                money(trip.amount) +
+                money(budgetAmountToPrimaryCurrency(allWallets, trip)) +
                 " • " +
                 numbers.days.toString() +
                 (numbers.days == 1 ? " day" : " days") +
@@ -301,7 +307,19 @@ class TripSummaryCard extends StatelessWidget {
           ],
           if (numbers.byDay.length > 1) ...[
             heading("By day"),
-            for (MapEntry<DateTime, double> d in numbers.byDay.take(21))
+            // Long trips: the last three weeks
+            if (numbers.byDay.length > 21)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 4),
+                child: TextFont(
+                  text:
+                      "Last 21 of " + numbers.byDay.length.toString() + " days",
+                  fontSize: 12,
+                  textColor: light,
+                ),
+              ),
+            for (MapEntry<DateTime, double> d in numbers.byDay.skip(
+                numbers.byDay.length > 21 ? numbers.byDay.length - 21 : 0))
               bar(DateFormat.MMMd(locale).format(d.key), d.value, maxDay,
                   money(d.value)),
           ],

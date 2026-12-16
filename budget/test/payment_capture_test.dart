@@ -121,6 +121,32 @@ void main() {
     CapturedPayment other = parse("Sent Rs.120.00 To BOOK STALL On 15/12/26",
         time: DateTime(2026, 12, 15, 10, 1))!;
     expect(dedupeCapturedPayments([first, other]).length, 2);
+    // Two reference numbers are two payments, even at the same time
+    CapturedPayment ref1 = parse("Sent Rs.50.00 To CANTEEN Ref 111111111",
+        time: DateTime(2026, 12, 15, 13, 0))!;
+    CapturedPayment ref2 = parse("Paid ₹50 to Canteen UPI Ref 222222222",
+        package: "net.one97.paytm", time: DateTime(2026, 12, 15, 13, 1))!;
+    expect(dedupeCapturedPayments([ref1, ref2]).length, 2);
+    // Another app, same amount and minute, but a different payee
+    CapturedPayment cab = parse("Paid ₹300 to Uber",
+        package: "com.phonepe.app", time: DateTime(2026, 12, 15, 14, 0))!;
+    CapturedPayment dinner = parse("Sent Rs.300.00 To DOMINOS PIZZA",
+        time: DateTime(2026, 12, 15, 14, 1))!;
+    expect(dedupeCapturedPayments([cab, dinner]).length, 2);
+  });
+
+  test('money paid to you is income', () {
+    expect(
+        describe(parse("Rahul Sharma paid you ₹500",
+            package: "com.google.android.apps.nbu.paisa.user")),
+        "+500.0 'Rahul Sharma' ref=null ac=null Google Pay");
+    expect(
+        describe(parse("Aman Verma has sent you ₹1,000",
+            package: "com.phonepe.app")),
+        "+1000.0 'Aman Verma' ref=null ac=null PhonePe");
+    // Still a payment when you paid
+    expect(describe(parse("You paid ₹40 to Metro", package: "com.phonepe.app")),
+        "-40.0 'Metro' ref=null ac=null PhonePe");
   });
 
   test('queue entries from the Android service', () {

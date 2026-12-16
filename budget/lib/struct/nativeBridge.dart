@@ -29,12 +29,16 @@ Future<String> saveToDownloads({
   required String name,
   required Uint8List bytes,
   String mime = "application/octet-stream",
+  // Android 9 and older: ask for storage access when it's missing. Off for
+  // backups at start up, which shouldn't pop a permission dialog
+  bool askPermission = true,
 }) async {
   return (await _channel.invokeMethod<String>("saveToDownloads", {
     "subdir": subdir,
     "name": name,
     "bytes": bytes,
     "mime": mime,
+    "askPermission": askPermission,
   }))!;
 }
 
@@ -72,3 +76,6 @@ Future<bool> paymentCaptureAccessEnabled() async {
 
 Future openPaymentCaptureSettings() =>
     _channel.invokeMethod("openCaptureSettings");
+
+// This app's page in Android settings
+Future openAppInfo() => _channel.invokeMethod("openAppInfo");

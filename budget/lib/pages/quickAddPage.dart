@@ -102,7 +102,11 @@ class _QuickAddPageState extends State<QuickAddPage> {
 
   List<String> groupMembers(QuickAddEntry entry) {
     Budget? trip = tripFor(entry);
-    return trip == null ? [] : getTripMembers(trip.budgetPk);
+    if (trip == null) return [];
+    // Only friends that still exist
+    return getTripMembers(trip.budgetPk)
+        .where((id) => (friends ?? []).any((f) => f.objectivePk == id))
+        .toList();
   }
 
   // Why a split can't be added yet, null when it can

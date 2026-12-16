@@ -40,11 +40,19 @@ class _TripGroupPageState extends State<TripGroupPage> {
 
   Future load() async {
     List<Objective> list = await getFriends();
-    List<TripLedgerEntry> entries = await loadTripLedger(widget.trip.budgetPk);
+    if (!mounted) return;
+    List<TripLedgerEntry> entries = await loadTripLedgerInPrimary(
+        widget.trip.budgetPk, Provider.of<AllWallets>(context, listen: false));
+    // Members whose friend was deleted drop off the trip
+    List<String> stored = getTripMembers(widget.trip.budgetPk);
+    List<String> current =
+        stored.where((id) => list.any((f) => f.objectivePk == id)).toList();
+    if (current.length != stored.length)
+      await setTripMembers(widget.trip.budgetPk, current);
     if (!mounted) return;
     setState(() {
       friends = list;
-      members = getTripMembers(widget.trip.budgetPk);
+      members = current;
       ledger = entries;
       loaded = true;
     });
@@ -82,7 +90,9 @@ class _TripGroupPageState extends State<TripGroupPage> {
     for (MapEntry<String, double> entry in net.entries)
       ordered.putIfAbsent(entry.key, () => entry.value);
     net = ordered;
-    List<TripTransfer> plan = settleTripTransfers(net, decimals: decimals);
+    // Your part matches Friends (pairwise); the rest is simplified
+    List<TripTransfer> plan =
+        tripSettlePlan(ledger, meId: splitMeId, decimals: decimals);
     List<TripLedgerEntry> expenses =
         ledger.where((e) => e.settlement == false).toList().reversed.toList();
     double spent = expenses.fold(0, (a, e) => a + e.total);
@@ -236,20 +246,45 @@ class _TripGroupPageState extends State<TripGroupPage> {
           label("Shared expenses"),
           card([
             for (TripLedgerEntry entry in expenses)
-              line(
-                entry.title +
-                    "\n" +
-                    DateFormat.MMMd(context.locale.toString())
-                        .format(entry.date) +
-                    " • paid by " +
-                    nameOf(entry.payerId),
-                money(entry.total),
+              GestureDetector(
+                // Expenses you weren't part of have no transaction to delete,
+                // so they're removed here
+                onLongPress: entry.transactionPks.isEmpty
+                    ? () => removeGroupOnly(entry)
+                    : null,
+                child: line(
+                  entry.title +
+                      "\n" +
+                      DateFormat.MMMd(context.locale.toString())
+                          .format(entry.date) +
+                      " • paid by " +
+                      nameOf(entry.payerId),
+                  money(entry.total),
+                ),
               ),
           ]),
         ],
         SizedBox(height: 40),
       ],
     );
+  }
+
+  Future removeGroupOnly(TripLedgerEntry entry) async {
+    dynamic result = await openPopup(
+      context,
+      title: "Remove " + entry.title + "?",
+      description: "It's removed from the trip's balances.",
+      onSubmitLabel: "Remove",
+      onSubmit: () => popRoute(context, true),
+      onCancelLabel: "cancel".tr(),
+      onCancel: () => popRoute(context),
+    );
+    if (result != true) return;
+    await saveTripLedger(widget.trip.budgetPk, [
+      for (TripLedgerEntry e in getTripLedger(widget.trip.budgetPk))
+        if (e.id != entry.id) e
+    ]);
+    await load();
   }
 
   Future markPaid(TripTransfer transfer, String amountText) async {

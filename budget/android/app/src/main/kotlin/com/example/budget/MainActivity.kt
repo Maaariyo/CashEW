@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -28,6 +29,7 @@ class MainActivity: FlutterFragmentActivity() {
                                 call.argument<String>("name")!!,
                                 call.argument<ByteArray>("bytes")!!,
                                 call.argument<String>("mime") ?: "application/octet-stream",
+                                call.argument<Boolean>("askPermission") ?: true,
                             )
                         )
                         "listDownloads" -> result.success(listDownloads(call.argument<String>("subdir")!!))
@@ -36,6 +38,15 @@ class MainActivity: FlutterFragmentActivity() {
                             result.success(true)
                         }
                         "captureAccessEnabled" -> result.success(captureAccessEnabled())
+                        "openAppInfo" -> {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", packageName, null)
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.success(true)
+                        }
                         "openCaptureSettings" -> {
                             startActivity(
                                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
@@ -55,7 +66,7 @@ class MainActivity: FlutterFragmentActivity() {
 
     // Files in Download/<subdir> stay after the app is uninstalled. Android 10
     // and newer need no permission for files the app creates there
-    private fun saveToDownloads(subdir: String, name: String, bytes: ByteArray, mime: String): String {
+    private fun saveToDownloads(subdir: String, name: String, bytes: ByteArray, mime: String, askPermission: Boolean): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
@@ -73,8 +84,11 @@ class MainActivity: FlutterFragmentActivity() {
             resolver.update(uri, values, null, null)
         } else {
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4815)
-                throw Exception("Allow storage access, then try again")
+                if (askPermission) {
+                    requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4815)
+                    throw Exception("Allow storage access, then try again")
+                }
+                throw Exception("Storage access is off: open Automatic backups and tap Back up now")
             }
             @Suppress("DEPRECATION")
             val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), subdir)

@@ -549,11 +549,19 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
       if (mounted) setState(() => friends = list);
     });
     if (widget.initialFriend == null)
-      getGroupTripForDate(date).then((trip) {
+      getGroupTripForDate(date).then((trip) async {
         if (trip == null || mounted == false) return;
+        // Only members whose friend still exists
+        Set<String> known = {
+          for (Objective f in await getFriends()) f.objectivePk
+        };
+        if (mounted == false) return;
         setState(() {
           groupTrip = trip;
-          participantIds = [splitMeId, ...getTripMembers(trip.budgetPk)];
+          participantIds = [
+            splitMeId,
+            ...getTripMembers(trip.budgetPk).where(known.contains)
+          ];
         });
       });
   }
@@ -613,6 +621,26 @@ class _AddSplitExpensePageState extends State<AddSplitExpensePage> {
     }
     SplitPlan plan = planSplit(payerId: payerId, shares: split.shares);
     if (plan.isEmpty) {
+      // On a group trip it still counts for settling the trip
+      Budget? trip = groupTrip;
+      if (trip != null &&
+          isGroupTripSplit(trip.budgetPk, payerId, split.shares)) {
+        setState(() => saving = true);
+        try {
+          await recordGroupOnlyExpense(
+            trip: trip,
+            description: description.trim(),
+            payerId: payerId,
+            shares: split.shares,
+            date: date,
+            currency: wallet?.currency,
+          );
+          if (mounted) popRoute(context);
+        } finally {
+          if (mounted) setState(() => saving = false);
+        }
+        return;
+      }
       openSnackbarMessage(
           "You didn't pay and aren't part of the split, so nothing changes for you");
       return;

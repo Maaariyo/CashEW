@@ -109,10 +109,10 @@ final RegExp _ignore = RegExp(
     r'\botp\b|one time password|verification code|has requested|is requesting|requested (?:₹|rs|inr|money|payment)|payment request|collect request|reminder|\bdue\b|will be (?:debited|deducted|charged)|failed|declined|unsuccessful|reversed|mandate|auto ?pay (?:set|scheduled)|cashback of',
     caseSensitive: false);
 final RegExp _debit = RegExp(
-    r'debited|\bpaid\b|\bsent\b|\bspent\b|withdrawn|purchase|transferred|payment of|\bdr\b',
+    r'debited|\bpaid\b(?!\s+you)|\bsent\b(?!\s+you)|\bspent\b|withdrawn|purchase|transferred|payment of|\bdr\b',
     caseSensitive: false);
 final RegExp _credit = RegExp(
-    r'credited|received|deposited|refund|\bcr\b|added to (?:your|a\/c)',
+    r'credited|received|deposited|refund|\bcr\b|added to (?:your|a\/c)|\b(?:paid|sent)\s+you\b',
     caseSensitive: false);
 final RegExp _reference = RegExp(
     r'(?:upi\s*ref(?:erence)?|ref(?:erence)?|(?:upi\s*)?transaction\s*id|txn\s*(?:id)?|rrn|utr)\.?\s*(?:no\.?|number|id)?\s*[:#-]?\s*([0-9]{6,})',
@@ -161,6 +161,9 @@ String _cleanPayee(String raw) {
 String _payee(String text, bool income) {
   List<RegExp> patterns = income
       ? [
+          // "Rahul Sharma paid you ₹500"
+          RegExp(r'^(.+?)\s+(?:has\s+)?(?:paid|sent)\s+you\b',
+              caseSensitive: false),
           RegExp(r'\b(?:from|by)\s+(.+)', caseSensitive: false),
         ]
       : [
@@ -215,9 +218,21 @@ CapturedPayment? parseCapturedNotification(CapturedNotification notification) {
   );
 }
 
+// Payee names from two apps for the same payment ("SWIGGY" and "Swiggy
+// Limited"), or one of them unknown
+bool _payeesMatch(String a, String b) {
+  String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), "");
+  String x = norm(a), y = norm(b);
+  if (x == "" || y == "") return true;
+  if (x.contains(y) || y.contains(x)) return true;
+  String first(String s) => s.toLowerCase().trim().split(RegExp(r'\s+')).first;
+  return first(a) == first(b);
+}
+
 // One payment notified by the UPI app and by the bank's SMS shows once: the
 // same reference number, or the same amount and direction within 3 minutes
-// from another app or to the same payee
+// from another app (to a matching payee) or to the same payee. Two different
+// reference numbers are always two payments
 List<CapturedPayment> dedupeCapturedPayments(List<CapturedPayment> payments) {
   List<CapturedPayment> sorted = List.of(payments)
     ..sort((a, b) => a.time.compareTo(b.time));
@@ -225,11 +240,14 @@ List<CapturedPayment> dedupeCapturedPayments(List<CapturedPayment> payments) {
   for (CapturedPayment payment in sorted) {
     int match = result.indexWhere((kept) =>
         (kept.reference != null && kept.reference == payment.reference) ||
-        (kept.amount == payment.amount &&
+        ((kept.reference == null || payment.reference == null) &&
+            kept.amount == payment.amount &&
             kept.income == payment.income &&
             // Another app, or the same notification updated (SMS apps
             // repost a conversation when it changes)
-            (kept.source != payment.source || kept.payee == payment.payee) &&
+            (kept.source != payment.source
+                ? _payeesMatch(kept.payee, payment.payee)
+                : kept.payee == payment.payee) &&
             payment.time.difference(kept.time).inMinutes.abs() <= 3));
     if (match >= 0) {
       result[match] = result[match].mergedWith(payment);

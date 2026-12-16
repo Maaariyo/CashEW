@@ -2,6 +2,7 @@
 // Download/Cashew-Wise on the phone, on a schedule. Files in Download stay
 // when the app is uninstalled, so an update that needs a reinstall can be
 // restored with Settings → Import Data File.
+import 'package:flutter/services.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/localAttachments.dart';
@@ -9,7 +10,6 @@ import 'package:budget/struct/nativeBridge.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/widgets/openSnackbar.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 const String autoBackupPrefix = "cashew-wise-backup-";
@@ -51,7 +51,7 @@ Future<List<DownloadFile>> listAutoBackups() async {
 }
 
 // Writes a backup now and keeps only the newest few. Returns where it went
-Future<String> runAutoBackup() async {
+Future<String> runAutoBackup({bool askPermission = true}) async {
   try {
     // Settings (trips, groups, links between split payments) go in the file
     await backupSettings();
@@ -66,6 +66,7 @@ Future<String> runAutoBackup() async {
     subdir: backupFolder,
     name: autoBackupFileName(now),
     bytes: Uint8List.fromList(bytes),
+    askPermission: askPermission,
   );
   List<DownloadFile> backups = await listAutoBackups();
   for (DownloadFile old in backups.skip(autoBackupKeep)) {
@@ -92,8 +93,12 @@ Future runAutoBackupIfDue() async {
   // an empty file must never become the newest backup
   if ((await (database.select(database.transactions)..limit(1)).get()).isEmpty)
     return;
+  // After a failure, wait a day before trying (and telling) again
+  DateTime? failed = DateTime.tryParse(
+      (appStateSettings["lastLocalAutoBackupFailure"] ?? "").toString());
+  if (failed != null && DateTime.now().difference(failed).inHours < 24) return;
   try {
-    String path = await runAutoBackup();
+    String path = await runAutoBackup(askPermission: false);
     openSnackbar(SnackbarMessage(
       title: "Backed up",
       description: path,
@@ -102,9 +107,12 @@ Future runAutoBackupIfDue() async {
           : Icons.cloud_done_rounded,
     ));
   } catch (e) {
+    await updateSettings(
+        "lastLocalAutoBackupFailure", DateTime.now().toIso8601String(),
+        updateGlobalState: false);
     openSnackbar(SnackbarMessage(
       title: "Automatic backup didn't work",
-      description: e.toString(),
+      description: (e is PlatformException ? e.message : null) ?? e.toString(),
       icon: appStateSettings["outlinedIcons"]
           ? Icons.warning_outlined
           : Icons.warning_rounded,

@@ -3,6 +3,7 @@
 // Stored in settings ("trekTravelMembers": trip -> friend ids,
 // "trekTravelLedger": trip -> ledger entries), which are saved in the
 // database and in backups. No schema change.
+import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/friends.dart';
@@ -29,6 +30,51 @@ Future setTripMembers(String tripPk, List<String> friendPks) async {
 }
 
 bool isGroupTrip(String tripPk) => getTripMembers(tripPk).isNotEmpty;
+
+// A split that belongs in the trip's ledger: a group trip, and the payer and
+// everyone sharing are you or trip members
+bool isGroupTripSplit(
+    String tripPk, String payerId, Map<String, double> shares) {
+  List<String> members = getTripMembers(tripPk);
+  if (members.isEmpty) return false;
+  bool inGroup(String id) => id == splitMeId || members.contains(id);
+  return inGroup(payerId) && shares.keys.every(inGroup);
+}
+
+// A shared trip expense you're not part of ("Aman paid for Riya"): nothing
+// changes for you, so only the trip's ledger records it
+Future recordGroupOnlyExpense({
+  required Budget trip,
+  required String description,
+  required String payerId,
+  required Map<String, double> shares,
+  required DateTime date,
+  required String? currency,
+}) async {
+  await addTripLedgerEntry(
+    trip.budgetPk,
+    TripLedgerEntry(
+      id: "group-" + DateTime.now().microsecondsSinceEpoch.toString(),
+      date: date,
+      title: description,
+      payerId: payerId,
+      shares: {
+        for (MapEntry<String, double> share in shares.entries)
+          if (share.value > 0) share.key: share.value
+      },
+      currency: currency,
+    ),
+  );
+}
+
+// The ledger with every amount in the primary currency
+Future<List<TripLedgerEntry>> loadTripLedgerInPrimary(
+    String tripPk, AllWallets allWallets) async {
+  return [
+    for (TripLedgerEntry entry in await loadTripLedger(tripPk))
+      entry.converted(amountRatioToPrimaryCurrency(allWallets, entry.currency))
+  ];
+}
 
 // The active trip on this date, when it has members
 Future<Budget?> getGroupTripForDate(DateTime date) async {
@@ -113,6 +159,8 @@ Future recordTripSettlement({
       payerId: transfer.from,
       shares: {transfer.to: transfer.amount},
       settlement: true,
+      // The plan is in the primary currency, the selected wallet's
+      currency: wallet.currency,
     ),
   );
 }

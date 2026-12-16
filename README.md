@@ -219,9 +219,14 @@ On a trip, *Group* adds friends to it. While the trip is active, shared expenses
 each other, which Friends alone doesn't track. The group page shows:
 
 - each member's balance for the trip ("gets back ₹900", "owes ₹600"),
-- **the fewest payments that settle the trip** (at most one fewer than the number of people), with
-  *Paid* to record each one. Payments involving you are also recorded in Friends, like Settle up,
-- the trip's shared expenses.
+- **the payments that settle the trip**, with *Paid* to record each one. Yours match what Friends
+  shows for each friend, so the two never disagree; between friends, they're simplified to as few
+  payments as possible. Payments involving you are also recorded in Friends, like Settle up,
+- the trip's shared expenses. One you weren't part of ("Aman paid for Riya", saved from Friends →
+  Add expense) only changes the trip's balances; long-press it to remove it.
+
+Amounts in other currencies are converted to your primary currency. Only splits where everyone is
+on the trip go into it, so rent with a flatmate during the trip stays out.
 
 *Summary* on a trip makes a shareable image: total spent against the budget, per day and per
 category, and who still pays whom. *Share image* sends it to WhatsApp or anywhere else.
@@ -239,7 +244,10 @@ SMS (HDFC, SBI, ICICI, Axis, Kotak and others) appear here to add with one tap, 
 - *Add* uses the category learned from the payee's earlier transactions (or asks), and the active
   trip; *Edit* opens the full form; *Dismiss* drops it. A message at start up says when there are new
   ones. *Capture from all apps* adds banks that aren't on the built-in list.
-- It works while the app is closed. Nothing is sent anywhere.
+- It works while the app is closed. The app doesn't send captured payments anywhere (Android's own
+  phone backup may include app data, as for any app).
+- Android 13+ greys out the switch for apps installed from an APK ("Restricted setting"): the page's
+  *Open App info* button → ⋮ → *Allow restricted settings*, then switch it on.
 
 ## Attachments and automatic backups
 

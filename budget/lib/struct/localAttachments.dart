@@ -78,6 +78,18 @@ Future<File?> localAttachmentFile(String link) async {
 
 // Images open in the app, other files in an app that can open them
 Future openLocalAttachment(BuildContext context, String link) async {
+  // The web version keeps no files: the attachment is on the phone
+  if (!localAttachmentsAvailable) {
+    openSnackbar(SnackbarMessage(
+      title: "Attachment is on your phone",
+      description:
+          "Attachments are kept in the app on the phone they were added on",
+      icon: appStateSettings["outlinedIcons"]
+          ? Icons.image_not_supported_outlined
+          : Icons.image_not_supported_rounded,
+    ));
+    return;
+  }
   File? file = await localAttachmentFile(link);
   if (file == null) {
     openSnackbar(SnackbarMessage(
@@ -107,6 +119,10 @@ Future openLocalAttachment(BuildContext context, String link) async {
 }
 
 // Copies attachments not in the backup folder yet. Returns how many
+// Android adds " (1)" to a copy's name when the file exists already
+String _withoutCopyNumber(String name) =>
+    name.replaceFirst(RegExp(r' \(\d+\)(?=\.[^.]+$)'), "");
+
 Future<int> backupLocalAttachments() async {
   if (!nativeBridgeAvailable) return 0;
   Directory folder = await localAttachmentsDirectory();
@@ -114,7 +130,7 @@ Future<int> backupLocalAttachments() async {
   if (files.isEmpty) return 0;
   Set<String> backedUp = {
     for (DownloadFile file in await listDownloads(attachmentsBackupFolder))
-      file.name
+      _withoutCopyNumber(file.name)
   };
   int copied = 0;
   for (FileSystemEntity entity in files) {
@@ -139,8 +155,7 @@ Future<int> restoreLocalAttachments(List<String> pickedPaths) async {
   for (String path in pickedPaths) {
     File source = File(path);
     String name = source.uri.pathSegments.last;
-    // Android may add " (1)" to a copy's name
-    name = name.replaceFirst(RegExp(r' \(\d+\)(?=\.[^.]+$)'), "");
+    name = _withoutCopyNumber(name);
     if (!name.startsWith("receipt-")) continue;
     await source.copy(folder.path + "/" + name);
     restored++;

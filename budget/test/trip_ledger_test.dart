@@ -84,4 +84,51 @@ void main() {
     expect(TripLedgerEntry.fromJson({"id": 1}), null);
     expect(TripLedgerEntry.fromJson("nope"), null);
   });
+
+  test('your part of the plan matches Friends, pairwise', () {
+    List<TripLedgerEntry> entries = [
+      // You pay 300 for you, a and b
+      expense("me", {"me": 100, "a": 100, "b": 100}),
+      // a pays 600 for everyone
+      expense("a", {"me": 200, "a": 200, "b": 200}),
+    ];
+    List<String> plan = settleTripPlanStrings(entries);
+    // Friends: you owe a 100, b owes you 100; b owes a 200 between them
+    expect(plan, ["me -> a 100.0", "b -> me 100.0", "b -> a 200.0"]);
+
+    // Paying a back clears it in the plan
+    plan = settleTripPlanStrings([
+      ...entries,
+      expense("me", {"a": 100}, settlement: true),
+    ]);
+    expect(plan, ["b -> me 100.0", "b -> a 200.0"]);
+  });
+
+  test('friends owing each other are simplified', () {
+    List<String> plan = settleTripPlanStrings([
+      // a paid 300 for a, b, c; b paid 300 for a, b, c
+      expense("a", {"a": 100, "b": 100, "c": 100}),
+      expense("b", {"a": 100, "b": 100, "c": 100}),
+    ]);
+    // a and b are even with each other: c pays each 100
+    expect(plan.length, 2);
+    expect(plan.every((t) => t.startsWith("c -> ")), true);
+  });
+
+  test('converted entries keep their currency', () {
+    TripLedgerEntry entry = TripLedgerEntry(
+      id: "1",
+      date: DateTime(2026, 12, 15),
+      title: "Hotel",
+      payerId: "me",
+      shares: {"me": 50, "a": 50},
+      currency: "eur",
+    );
+    TripLedgerEntry inInr = entry.converted(90);
+    expect(inInr.shares, {"me": 4500.0, "a": 4500.0});
+    expect(TripLedgerEntry.fromJson(entry.toJson())!.currency, "eur");
+  });
 }
+
+List<String> settleTripPlanStrings(List<TripLedgerEntry> entries) =>
+    tripSettlePlan(entries, meId: "me").map((t) => t.toString()).toList();

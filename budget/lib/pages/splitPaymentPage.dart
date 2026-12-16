@@ -101,8 +101,11 @@ class _SplitPaymentPageState extends State<SplitPaymentPage> {
           onSelected: (TransactionWallet w) =>
               setState(() => onSelected(w.walletPk)),
         );
-    TextInput amountInput(String labelText, void Function(String) onChanged) =>
+    // Keyed, so a field keeps its own text when the total field comes and goes
+    TextInput amountInput(
+            String key, String labelText, void Function(String) onChanged) =>
         TextInput(
+          key: ValueKey(key),
           labelText: labelText,
           numbersOnly: true,
           keyboardType: TextInputType.numberWithOptions(decimal: true),
@@ -130,6 +133,7 @@ class _SplitPaymentPageState extends State<SplitPaymentPage> {
         ),
         SizedBox(height: 10),
         TextInput(
+          key: ValueKey("description"),
           labelText: "Description",
           textCapitalization: TextCapitalization.sentences,
           onChanged: (value) => setState(() => description = value),
@@ -140,6 +144,7 @@ class _SplitPaymentPageState extends State<SplitPaymentPage> {
         if (sameCurrency) ...[
           SizedBox(height: 10),
           amountInput(
+              "total",
               "Total" +
                   (first?.currency == null
                       ? ""
@@ -149,13 +154,14 @@ class _SplitPaymentPageState extends State<SplitPaymentPage> {
         label("First wallet"),
         walletChips(firstWalletPk, (pk) => firstWalletPk = pk),
         SizedBox(height: 8),
-        amountInput((first?.name ?? "First wallet") + " paid",
+        amountInput("first", (first?.name ?? "First wallet") + " paid",
             (value) => firstText = value),
         label("Second wallet"),
         walletChips(secondWalletPk, (pk) => secondWalletPk = pk),
         if (sameCurrency == false) ...[
           SizedBox(height: 8),
           amountInput(
+              "second",
               (second?.name ?? "Second wallet") +
                   " paid (" +
                   (second?.currency?.toUpperCase() ?? "") +

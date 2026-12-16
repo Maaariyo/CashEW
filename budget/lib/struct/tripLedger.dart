@@ -1,7 +1,8 @@
 // The shared expenses of a group trip: who paid and everyone's share,
 // including what friends owe each other (Friends only tracks what involves
-// you). From it come each member's net balance and the fewest payments that
-// settle the trip.
+// you). From it come each member's net balance and the payments that settle
+// the trip: yours with each friend exactly as Friends has them, and the
+// fewest payments between the others.
 //
 // Pure Dart so it can be unit tested.
 
@@ -14,6 +15,7 @@ class TripLedgerEntry {
     required this.shares,
     this.transactionPks = const [],
     this.settlement = false,
+    this.currency,
   });
   final String id;
   final DateTime date;
@@ -26,6 +28,23 @@ class TripLedgerEntry {
   final List<String> transactionPks;
   // A repayment between members, not an expense
   final bool settlement;
+  // Currency of the amounts (the wallet's), null for older entries
+  final String? currency;
+
+  // The same entry with amounts multiplied, e.g. into the primary currency
+  TripLedgerEntry converted(double ratio) => TripLedgerEntry(
+        id: id,
+        date: date,
+        title: title,
+        payerId: payerId,
+        shares: {
+          for (MapEntry<String, double> share in shares.entries)
+            share.key: share.value * ratio
+        },
+        transactionPks: transactionPks,
+        settlement: settlement,
+        currency: currency,
+      );
 
   double get total => shares.values.fold(0, (a, b) => a + b);
 
@@ -37,6 +56,7 @@ class TripLedgerEntry {
         "shares": shares,
         "transactions": transactionPks,
         if (settlement) "settlement": true,
+        if (currency != null) "currency": currency,
       };
 
   static TripLedgerEntry? fromJson(dynamic json) {
@@ -55,6 +75,7 @@ class TripLedgerEntry {
           for (dynamic pk in (json["transactions"] ?? [])) pk.toString()
         ],
         settlement: json["settlement"] == true,
+        currency: json["currency"]?.toString(),
       );
     } catch (e) {
       return null;
@@ -126,4 +147,54 @@ List<TripTransfer> settleTripTransfers(Map<String, double> net,
     units[creditor] = units[creditor]! - amount;
   }
   return transfers;
+}
+
+// The payments that settle the trip. Yours are pairwise with each friend,
+// like Friends records them (you owe what you owe each payer, and each friend
+// owes you their share of what you paid), so the plan and Friends always
+// agree and marking one paid settles the other. What friends owe each other
+// is simplified into the fewest payments between them. Your payments first
+List<TripTransfer> tripSettlePlan(Iterable<TripLedgerEntry> entries,
+    {required String meId, int decimals = 2}) {
+  int scale = _scale(decimals);
+  // debts["a>b"]: what a owes b, in units
+  Map<String, int> debts = {};
+  List<String> order = [];
+  void addDebt(String debtor, String creditor, int amount) {
+    if (debtor == creditor || amount == 0) return;
+    for (String id in [debtor, creditor]) {
+      if (!order.contains(id)) order.add(id);
+    }
+    debts[debtor + ">" + creditor] =
+        (debts[debtor + ">" + creditor] ?? 0) + amount;
+  }
+
+  for (TripLedgerEntry entry in entries) {
+    for (MapEntry<String, double> share in entry.shares.entries) {
+      // A settlement from a to b means b now owes a back the same
+      addDebt(share.key, entry.payerId, (share.value * scale).round());
+    }
+  }
+  int owed(String a, String b) => debts[a + ">" + b] ?? 0;
+
+  List<TripTransfer> plan = [];
+  for (String friend in order) {
+    if (friend == meId) continue;
+    int balance = owed(friend, meId) - owed(meId, friend);
+    if (balance > 0) plan.add(TripTransfer(friend, meId, balance / scale));
+    if (balance < 0) plan.add(TripTransfer(meId, friend, -balance / scale));
+  }
+  Map<String, double> others = {};
+  for (String a in order) {
+    if (a == meId) continue;
+    for (String b in order) {
+      if (b == meId || a == b) continue;
+      int amount = owed(a, b);
+      if (amount == 0) continue;
+      others[a] = (others[a] ?? 0) - amount / scale;
+      others[b] = (others[b] ?? 0) + amount / scale;
+    }
+  }
+  plan.addAll(settleTripTransfers(others, decimals: decimals));
+  return plan;
 }
