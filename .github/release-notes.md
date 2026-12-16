@@ -3,24 +3,29 @@ Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jam
 ## Screenshots
 
 <p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/upi-request.jpg" width="200" alt="Ask a friend to pay with a UPI QR code">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/upi-pay.jpg" width="200" alt="Pay a friend with UPI">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/capture-rules.jpg" width="200" alt="Captured payments with rules and undo">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/capture-rule.jpg" width="200" alt="A capture rule">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/backups-protected.jpg" width="200" alt="Password-protected automatic backups">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/group-trip.jpg" width="200" alt="Group trip: who pays whom">
+</p>
+<p>
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip-summary.jpg" width="200" alt="Shareable trip summary">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/captured-payments.jpg" width="200" alt="Captured UPI payments">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/split-payment.jpg" width="200" alt="Split payment">
 </p>
 <p>
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/split-payment.jpg" width="200" alt="Split payment">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log-all.jpg" width="200" alt="Daily Log for all wallets">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip.jpg" width="200" alt="Trek & Travel">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home.jpg" width="200" alt="Home">
 </p>
 <p>
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home.jpg" width="200" alt="Home">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/insights.jpg" width="200" alt="Insights">
-</p>
-<p>
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/friends.jpg" width="200" alt="Friends">
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home-dark.jpg" width="200" alt="Boho Night dark mode">
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log.jpg" width="200" alt="Trip daily log">
 </p>
 
 All of them in one image: `Cashew-Wise-…-screenshots.jpg` below.

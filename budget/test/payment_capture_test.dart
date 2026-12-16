@@ -144,6 +144,9 @@ void main() {
         describe(parse("Aman Verma has sent you ₹1,000",
             package: "com.phonepe.app")),
         "+1000.0 'Aman Verma' ref=null ac=null PhonePe");
+    // The app's name in the title isn't part of the payer's name
+    expect(describe(parse("Rahul Sharma paid you Rs.600", title: "PhonePe")),
+        "+600.0 'Rahul Sharma' ref=null ac=null SMS");
     // Still a payment when you paid
     expect(describe(parse("You paid ₹40 to Metro", package: "com.phonepe.app")),
         "-40.0 'Metro' ref=null ac=null PhonePe");

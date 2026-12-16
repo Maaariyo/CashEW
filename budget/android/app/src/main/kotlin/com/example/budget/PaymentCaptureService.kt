@@ -2,6 +2,7 @@ package com.budget.tracker_app
 
 import android.app.Notification
 import android.content.Context
+import android.util.Log
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -18,6 +19,7 @@ class PaymentCaptureService : NotificationListenerService() {
         private const val QUEUE_KEY = "flutter.paymentCaptureQueue"
         private const val ALL_APPS_KEY = "flutter.paymentCaptureAllApps"
         private const val MAX_QUEUE = 100
+        private const val TAG = "CashewWiseCapture"
 
         // UPI and wallet apps, bank apps, and SMS apps (bank alerts arrive as SMS)
         val PACKAGES = setOf(
@@ -47,14 +49,20 @@ class PaymentCaptureService : NotificationListenerService() {
         try {
             val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val allApps = prefs.getBoolean(ALL_APPS_KEY, false)
-            if (!allApps && sbn.packageName !in PACKAGES) return
+            if (!allApps && sbn.packageName !in PACKAGES) {
+                Log.d(TAG, "Skipped: app not on the list")
+                return
+            }
             if (sbn.packageName == packageName) return
             val extras = sbn.notification.extras ?: return
             val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
             val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
             val all = "$title $text"
-            if (!AMOUNT.containsMatchIn(all) || !KEYWORD.containsMatchIn(all) || OTP.containsMatchIn(all)) return
+            if (!AMOUNT.containsMatchIn(all) || !KEYWORD.containsMatchIn(all) || OTP.containsMatchIn(all)) {
+                Log.d(TAG, "Skipped: not a payment")
+                return
+            }
 
             val queue = try {
                 JSONArray(prefs.getString(QUEUE_KEY, "[]"))
@@ -75,8 +83,10 @@ class PaymentCaptureService : NotificationListenerService() {
             val trimmed = JSONArray()
             for (i in maxOf(0, queue.length() - MAX_QUEUE) until queue.length()) trimmed.put(queue.get(i))
             prefs.edit().putString(QUEUE_KEY, trimmed.toString()).apply()
+            Log.d(TAG, "Kept a payment notification")
         } catch (e: Exception) {
-            // Never crash the listener
+            // Never crash the listener. Only the error's type: never the text
+            Log.w(TAG, "Couldn't keep a notification: " + e.javaClass.simpleName)
         }
     }
 }

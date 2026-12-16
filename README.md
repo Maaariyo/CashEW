@@ -20,8 +20,8 @@ If you find the app useful, consider supporting the original developer by buying
 <p align="center">
   <img src="docs/screenshots/app/home.jpg" width="200" alt="Home">
   <img src="docs/screenshots/app/group-trip.jpg" width="200" alt="Group trip: who pays whom">
-  <img src="docs/screenshots/app/trip-summary.jpg" width="200" alt="Shareable trip summary">
-  <img src="docs/screenshots/app/captured-payments.jpg" width="200" alt="Captured UPI payments">
+  <img src="docs/screenshots/app/upi-request.jpg" width="200" alt="Ask a friend to pay with a UPI QR code">
+  <img src="docs/screenshots/app/capture-rules.jpg" width="200" alt="Captured payments with rules">
 </p>
 <p align="center"><a href="docs/screenshots/app/Cashew-Wise-screenshots.jpg">All screenshots</a></p>
 
@@ -164,6 +164,10 @@ When your primary wallet is in rupees, *Settle up* can pay through UPI:
 Some UPI apps refuse payments to a person (not a shop) started from another app, for fraud
 protection; then pay from the UPI app directly and tap *Paid*.
 
+| Pay with UPI | Ask to pay (QR) |
+|---|---|
+| <img src="docs/screenshots/app/upi-pay.jpg" width="240"> | <img src="docs/screenshots/app/upi-request.jpg" width="240"> |
+
 | Friends | Add expense | Friend | In Cashew's Loans |
 |---|---|---|---|
 | ![](docs/screenshots/friends.jpg) | ![](docs/screenshots/split-expense.jpg) | ![](docs/screenshots/friend-page.jpg) | ![](docs/screenshots/friends-in-loans.jpg) |
@@ -277,7 +281,11 @@ the last digits of an account or card ("1234"), for payments, money received or 
   "Swiggy → Food", and "…1234 → HDFC" adds the wallet to either;
 - **Add automatically** adds matching payments without asking, when you open the app (or the
   Captured page). They're listed under *Added automatically* with **Undo**, which deletes the
-  transaction and puts the payment back to review.
+  transaction and puts the payment back to review (and it isn't added automatically again).
+
+| A rule | Added automatically, with Undo |
+|---|---|
+| <img src="docs/screenshots/app/capture-rule.jpg" width="240"> | <img src="docs/screenshots/app/capture-rules.jpg" width="240"> |
 
 ## Attachments and automatic backups
 
@@ -311,6 +319,8 @@ Flags:
 - After a reinstall, Android only lets the app delete backups it made since, so delete older
   unprotected files in a file manager.
 - *Export Cashew - Wise Data File* (manual) stays unencrypted.
+
+<img src="docs/screenshots/app/backups-protected.jpg" width="240">
 
 ## How the paywall worked
 

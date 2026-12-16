@@ -158,12 +158,25 @@ String _cleanPayee(String raw) {
   return name;
 }
 
+// "Rahul Sharma paid you ₹500": in the title or the text on its own, so an
+// app name in the title ("PhonePe") isn't taken for part of the name
+final RegExp _paidYou =
+    RegExp(r'^(.+?)\s+(?:has\s+)?(?:paid|sent)\s+you\b', caseSensitive: false);
+
+String _payerOf(CapturedNotification notification) {
+  for (String part in [notification.text, notification.title]) {
+    RegExpMatch? match =
+        _paidYou.firstMatch(part.replaceAll(RegExp(r'\s+'), " ").trim());
+    if (match == null) continue;
+    String name = _cleanPayee(match.group(1)!);
+    if (name != "") return name;
+  }
+  return "";
+}
+
 String _payee(String text, bool income) {
   List<RegExp> patterns = income
       ? [
-          // "Rahul Sharma paid you ₹500"
-          RegExp(r'^(.+?)\s+(?:has\s+)?(?:paid|sent)\s+you\b',
-              caseSensitive: false),
           RegExp(r'\b(?:from|by)\s+(.+)', caseSensitive: false),
         ]
       : [
@@ -210,7 +223,9 @@ CapturedPayment? parseCapturedNotification(CapturedNotification notification) {
     ids: [notification.id],
     amount: amount,
     income: income,
-    payee: _payee(text, income),
+    payee: income && _payerOf(notification) != ""
+        ? _payerOf(notification)
+        : _payee(text, income),
     time: notification.time,
     source: captureSourceName(notification.packageName),
     reference: _reference.firstMatch(text)?.group(1),

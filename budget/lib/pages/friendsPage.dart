@@ -44,6 +44,14 @@ String _money(BuildContext context, double amount) =>
   return ("settled up", getColor(context, "textLight"));
 }
 
+// "Riya owes you ₹900", "You owe Aman ₹100", "Settled up with Riya"
+String balanceSentence(String name, String status) {
+  if (status == "settled up") return "Settled up with " + name;
+  if (status.startsWith("you owe "))
+    return "You owe " + name + " " + status.substring("you owe ".length);
+  return name + " " + status;
+}
+
 Future<Objective?> openAddFriendPopup(BuildContext context) async {
   String name = "";
   // Let go of the text field before the popup closes, so focus doesn't stay
@@ -392,7 +400,7 @@ class _FriendPageState extends State<FriendPage> {
                   child: TextFont(
                     text: status.$1 == "settled up"
                         ? "You're settled up"
-                        : widget.friend.name + " " + status.$1,
+                        : balanceSentence(widget.friend.name, status.$1),
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     maxLines: 2,
@@ -1036,7 +1044,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
             text: "Afterwards: " +
                 (status.$1 == "settled up"
                     ? "settled up"
-                    : widget.friend.name + " " + status.$1) +
+                    : balanceSentence(widget.friend.name, status.$1)) +
                 (wallet == null ? "" : "\nRecorded in " + wallet.name),
             fontSize: 15,
             maxLines: 3,
@@ -1077,7 +1085,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
               child: Button(
                 label: theyPaid
                     ? "Ask " + widget.friend.name + " to pay with UPI"
-                    : "Pay with UPI",
+                    : "Pay " + _money(context, amount) + " with UPI",
                 expandedLayout: true,
                 color: Theme.of(context).colorScheme.secondaryContainer,
                 textColor: Theme.of(context).colorScheme.onSecondaryContainer,

@@ -135,12 +135,20 @@ Future _saveAutoAdded(List<AutoAddedPayment> list) => updateSettings(
     ],
     updateGlobalState: false);
 
+// Payments whose automatic add was undone: never added automatically again
+Set<String> _undoneIds() => {
+      for (dynamic id in (appStateSettings["paymentCaptureUndone"] ?? []))
+        id.toString()
+    };
+
 // Adds the captured payments a rule says to add without asking. Returns them
 Future<List<AutoAddedPayment>> autoAddCapturedPayments() async {
   List<CaptureRule> rules = getCaptureRules();
   if (!rules.any((r) => r.autoAdd)) return [];
+  Set<String> undone = _undoneIds();
   List<AutoAddedPayment> added = [];
   for (CapturedPayment payment in await loadPendingCapturedPayments()) {
+    if (payment.ids.any(undone.contains)) continue;
     CaptureRuleResult rule = applyCaptureRules(rules, payment);
     if (!rule.autoAdd) continue;
     Transaction? transaction = await addCapturedPaymentWithRule(payment, rule);
@@ -167,6 +175,11 @@ Future undoAutoAddedPayment(AutoAddedPayment payment) async {
     print("Couldn't delete the added payment: " + e.toString());
   }
   await unmarkCapturedPaymentsHandled(payment.ids);
+  // Back to review, not added again on the next refresh
+  List<String> undone = [..._undoneIds(), ...payment.ids];
+  await updateSettings("paymentCaptureUndone",
+      undone.length > 200 ? undone.sublist(undone.length - 200) : undone,
+      updateGlobalState: false);
   await _saveAutoAdded([
     for (AutoAddedPayment p in getAutoAddedPayments())
       if (p.transactionPk != payment.transactionPk) p

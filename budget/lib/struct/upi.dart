@@ -9,6 +9,15 @@ String normalizeUpiId(String text) => text.trim().toLowerCase();
 
 bool isValidUpiId(String text) => _upiId.hasMatch(normalizeUpiId(text));
 
+// "aarav.mehta@okaxis" -> "Aarav Mehta"; "" for numbers like 98765@ybl
+String upiIdDisplayName(String upiId) => normalizeUpiId(upiId)
+    .split("@")
+    .first
+    .split(RegExp(r'[._\-]+'))
+    .where((w) => w != "" && !RegExp(r'^[0-9]+$').hasMatch(w))
+    .map((w) => w[0].toUpperCase() + w.substring(1))
+    .join(" ");
+
 // UPI is rupees only
 bool isUpiCurrency(String? currency) => (currency ?? "").toLowerCase() == "inr";
 

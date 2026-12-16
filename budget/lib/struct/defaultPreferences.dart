@@ -165,6 +165,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "paymentCaptureHandled": [],
     "paymentCaptureRules": [],
     "paymentCaptureAutoAdded": [],
+    "paymentCaptureUndone": [],
     "friendUpiIds": {},
     "myUpiId": "",
     // Backups to Download/Cashew-Wise ("autoBackups" is upstream's Drive one)

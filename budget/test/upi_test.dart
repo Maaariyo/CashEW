@@ -36,6 +36,12 @@ void main() {
     expect(Uri.decodeComponent(link.split("tn=").last).length, 50);
   });
 
+  test('a name from the UPI ID', () {
+    expect(upiIdDisplayName("aarav.mehta@okaxis"), "Aarav Mehta");
+    expect(upiIdDisplayName("riya_99@ybl"), "Riya");
+    expect(upiIdDisplayName("9876543210@paytm"), "");
+  });
+
   test('rupees only', () {
     expect(isUpiCurrency("inr"), true);
     expect(isUpiCurrency("INR"), true);
