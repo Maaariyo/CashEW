@@ -46,6 +46,14 @@ post_install do |installer|
         config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
       end
     end
+    # Newer clang turns this diagnostic into an error in gRPC's code
+    if target.name.start_with?('gRPC')
+      target.build_configurations.each do |config|
+        ['OTHER_CFLAGS', 'OTHER_CPLUSPLUSFLAGS'].each do |key|
+          config.build_settings[key] = '$(inherited) -Wno-missing-template-arg-list-after-template-kw'
+        end
+      end
+    end
     # Xcode 16+ rejects BoringSSL-GRPC's "-GCC_WARN_INHIBIT_ALL_WARNINGS"
     # flag ("unsupported option '-G'"). Firestore pulls it in
     if target.name == 'BoringSSL-GRPC'

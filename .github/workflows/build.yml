@@ -157,6 +157,18 @@ jobs:
 
       - run: flutter pub get
 
+      # Flutter 3.19 predates Xcode 26: use the oldest Xcode 16 the runner has
+      - name: Pick Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          for v in 16.2 16.1 16.0 16.3 16.4; do
+            if [ -d "/Applications/Xcode_$v.app" ]; then
+              sudo xcode-select -s "/Applications/Xcode_$v.app"
+              break
+            fi
+          done
+          xcodebuild -version
+
       - name: Build iOS app (not signed)
         run: flutter build ios --release --no-codesign
 
