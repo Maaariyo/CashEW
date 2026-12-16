@@ -19,9 +19,9 @@ If you find the app useful, consider supporting the original developer by buying
 
 <p align="center">
   <img src="docs/screenshots/app/home.jpg" width="200" alt="Home">
-  <img src="docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
-  <img src="docs/screenshots/app/trip.jpg" width="200" alt="Trek & Travel">
-  <img src="docs/screenshots/app/home-dark.jpg" width="200" alt="Boho Night dark mode">
+  <img src="docs/screenshots/app/group-trip.jpg" width="200" alt="Group trip: who pays whom">
+  <img src="docs/screenshots/app/trip-summary.jpg" width="200" alt="Shareable trip summary">
+  <img src="docs/screenshots/app/captured-payments.jpg" width="200" alt="Captured UPI payments">
 </p>
 <p align="center"><a href="docs/screenshots/app/Cashew-Wise-screenshots.jpg">All screenshots</a></p>
 
@@ -267,10 +267,17 @@ cleanly.
 Pick `Cashew-Wise-…-arm64-v8a.apk` for almost any phone made after 2017, or `Cashew-Wise-…-universal.apk`
 if unsure. `SHA256SUMS.txt` lists the checksums.
 
+**iPhone and iPad (iOS 13+):** `Cashew-Wise-…-ios-unsigned.ipa` from the same release. It isn't
+signed (no App Store, no Apple developer account), so sideload it with your Apple ID using
+[AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). With a free Apple ID it has to
+be refreshed every 7 days. Captured payments and automatic backups are Android only: iOS doesn't
+let apps read other apps' notifications and has no shared Download folder.
+
 To publish a new release: *Actions → Build → Run workflow*, enter a tag such as `v5.4.3-ew.2` and
 run it (or push a tag starting with `v`). The workflow builds the APKs, creates the tag and attaches
-the APKs to a release with the notes from `.github/release-notes.md`. Every other push still builds the APKs as a workflow artifact
-(`cashew-wise-apk`).
+the APKs to a release with the notes from `.github/release-notes.md`. A macOS job builds the
+unsigned iOS IPA and adds it to the same release. Every other push still builds both as workflow
+artifacts (`cashew-wise-apk`, `cashew-wise-ios`).
 
 > **Signing:** unless the `KEYSTORE_*` secrets below are set, each CI run is signed with a new
 > throwaway key, so a newer APK will not install over an older one. Set up a signing key before

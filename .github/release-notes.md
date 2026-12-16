@@ -3,19 +3,24 @@ Cashew - Wise (CashEW) is an open source fork of [Cashew](https://github.com/jam
 ## Screenshots
 
 <p>
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home.jpg" width="200" alt="Home">
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/group-trip.jpg" width="200" alt="Group trip: who pays whom">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip-summary.jpg" width="200" alt="Shareable trip summary">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/captured-payments.jpg" width="200" alt="Captured UPI payments">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/split-payment.jpg" width="200" alt="Split payment">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log-all.jpg" width="200" alt="Daily Log for all wallets">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip.jpg" width="200" alt="Trek & Travel">
 </p>
 <p>
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log.jpg" width="200" alt="Trip daily log">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home.jpg" width="200" alt="Home">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/quick-add.jpg" width="200" alt="Quick Add with a split">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/insights.jpg" width="200" alt="Insights">
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/friends.jpg" width="200" alt="Friends">
 </p>
 <p>
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/insights-recurring.jpg" width="200" alt="Looks recurring">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/friends.jpg" width="200" alt="Friends">
 <img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/home-dark.jpg" width="200" alt="Boho Night dark mode">
-<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/trip-dark.jpg" width="200" alt="Trip in dark mode">
+<img src="https://raw.githubusercontent.com/Maaariyo/CashEW/{{TAG}}/docs/screenshots/app/daily-log.jpg" width="200" alt="Trip daily log">
 </p>
 
 All of them in one image: `Cashew-Wise-…-screenshots.jpg` below.
@@ -28,16 +33,23 @@ All of them in one image: `Cashew-Wise-…-screenshots.jpg` below.
 | `Cashew-Wise-…-armeabi-v7a.apk` | Older 32-bit phones |
 | `Cashew-Wise-…-x86_64.apk` | Emulators and Chromebooks |
 | `Cashew-Wise-…-universal.apk` | Any device (larger download) |
+| `Cashew-Wise-…-ios-unsigned.ipa` | iPhone and iPad (iOS 13+), to sideload, see below |
 | `SHA256SUMS.txt` | Checksums to verify the download |
 | `Cashew-Wise-…-screenshots.jpg` | Screenshots of the app (not an install file) |
 
-## Installing
+## Installing on Android
 
 1. Download the APK on your phone and open it.
 2. Allow your browser or file manager to install unknown apps when Android asks.
 3. Google Play Protect may warn that the app is unknown; this is expected for apps installed outside the Play Store.
 
 Cashew - Wise installs alongside the original Cashew (different app id). To move your data, use *Export Cashew Data File* in Cashew and *Import Cashew - Wise Data File* in Cashew - Wise (Settings → Import & Export). Between Cashew - Wise versions, use *Export Cashew - Wise Data File* before updating.
+
+## Installing on iPhone or iPad
+
+The IPA isn't signed: there's no App Store version and no Apple developer account behind it. To install it, sideload it with your own Apple ID using [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) on a computer: they sign it for your device. With a free Apple ID the app must be refreshed every 7 days (AltStore can do this automatically); a paid Apple developer account removes that limit.
+
+On iOS everything works except captured payments (iOS doesn't let apps read other apps' notifications) and automatic backups to Download (there is no shared Download folder): use *Export Cashew - Wise Data File* to back up.
 
 ## Known limitations
 
