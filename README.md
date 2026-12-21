@@ -287,6 +287,31 @@ the last digits of an account or card ("1234"), for payments, money received or 
 |---|---|
 | <img src="docs/screenshots/app/capture-rule.jpg" width="240"> | <img src="docs/screenshots/app/capture-rules.jpg" width="240"> |
 
+## Home screen widgets (Android)
+
+Long-press the home screen → *Widgets* → *Cashew - Wise*:
+
+| Widget | Size | Shows | Tap |
+|---|---|---|---|
+| **Quick add** | 4×1 (2–5 wide) | Expense, Income, Type it, Captured | each opens its screen: a new expense or income, Quick Add ("250 taxi"), or the captured payments to review |
+| **Today's spending** | 4×1, resize to 4×2+ | today's total and count (and income); taller: this week, this month and today's latest transactions | the total opens today's transactions; **+** a new expense |
+| **Trip** | 4×2 | the active Trek & Travel trip: spent, left of the budget with a progress bar, day *N* of *M*, what's left per day | Trek & Travel |
+| **Friends balance** | 3×1 | what you're owed, what you owe, who owes you most | Friends |
+
+<img src="docs/screenshots/app/widgets.jpg" width="560">
+
+- They use the app's widget colours (*Settings → Widgets*: theme and opacity), light or dark.
+- Amounts are in the primary currency, worked out the same way as the app (paid expenses; not
+  transfers, balance corrections or what friends owe). They're updated whenever transactions, trips
+  or friends change and when the app opens or goes to the background.
+- **Today resets at midnight on its own**, even if the app isn't opened (a non-waking alarm redraws it
+  within 15 minutes after midnight); the trip's day count moves on too.
+- The upstream widgets (Net total, Transaction and Transfer shortcuts) are still there, and now
+  actually update: the fork's new app id had silently broken their refresh.
+
+Flags: the widgets show amounts on your home screen to anyone who sees it. Payments captured or
+auto-added while the app is closed appear on the widgets after the app is next opened.
+
 ## Attachments and automatic backups
 
 Without Google Drive, *Add attachment* in a transaction's notes keeps the receipt photo (camera or

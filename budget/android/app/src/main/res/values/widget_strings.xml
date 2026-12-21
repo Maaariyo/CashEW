@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_add_widget_description">Add an expense or income, type one in, or review captured payments</string>
+    <string name="today_widget_description">What you spent today; taller, also this week, this month and the latest</string>
+    <string name="trip_widget_description">The active trip: spent, left of the budget, per day</string>
+    <string name="friends_widget_description">What friends owe you and what you owe</string>
+</resources>

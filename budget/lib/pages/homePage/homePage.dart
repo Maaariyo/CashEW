@@ -1,3 +1,4 @@
+import 'package:budget/widgets/util/spendingWidgets.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -251,6 +252,7 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
           children: [
             AndroidOnly(child: CheckWidgetLaunch()),
             AndroidOnly(child: RenderHomePageWidgets()),
+            AndroidOnly(child: RenderSpendingWidgets()),
             Scaffold(
               resizeToAvoidBottomInset: false,
               body: ScrollbarWrap(

@@ -121,6 +121,38 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/net_worth_plus_widget" />
         </receiver>
+        <receiver android:name="QuickAddWidgetProvider"
+            android:exported="true" android:label="Quick add">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/quick_add_widget" />
+        </receiver>
+        <receiver android:name="TodayWidgetProvider"
+            android:exported="true" android:label="Today's spending">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget" />
+        </receiver>
+        <receiver android:name="TripWidgetProvider"
+            android:exported="true" android:label="Trip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/trip_widget" />
+        </receiver>
+        <receiver android:name="FriendsWidgetProvider"
+            android:exported="true" android:label="Friends balance">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/friends_widget" />
+        </receiver>
         <receiver android:name="NetWorthWidgetProvider"
             android:exported="true" android:label="Net Total">
             <intent-filter>

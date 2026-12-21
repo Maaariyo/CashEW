@@ -1,3 +1,9 @@
+import 'package:budget/widgets/util/spendingWidgets.dart';
+import 'package:budget/pages/friendsPage.dart';
+import 'package:budget/pages/trekTravelPage.dart';
+import 'package:budget/pages/transactionsSearchPage.dart';
+import 'package:budget/pages/capturedPaymentsPage.dart';
+import 'package:budget/pages/quickAddPage.dart';
 import 'dart:async';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
@@ -87,6 +93,45 @@ class _CheckWidgetLaunchState extends State<CheckWidgetLaunch> {
           showAllEditDetails: true,
         ),
       );
+    } else if (widgetPayload == "addExpenseWidget" ||
+        widgetPayload == "addIncomeWidget") {
+      // Cashew - Wise widgets: Quick add (expense or income)
+      Future.delayed(Duration(milliseconds: 50), () {
+        pushRoute(
+          context,
+          AddTransactionPage(
+            routesToPopAfterDelete: RoutesToPopAfterDelete.None,
+            selectedIncome: widgetPayload == "addIncomeWidget",
+          ),
+        );
+      });
+    } else if (widgetPayload == "quickAddWidget") {
+      Future.delayed(
+          Duration(milliseconds: 50), () => pushRoute(context, QuickAddPage()));
+    } else if (widgetPayload == "capturedWidget") {
+      Future.delayed(Duration(milliseconds: 50),
+          () => pushRoute(context, CapturedPaymentsPage()));
+    } else if (widgetPayload == "todayWidget") {
+      DateTime now = DateTime.now();
+      Future.delayed(
+          Duration(milliseconds: 50),
+          () => pushRoute(
+                context,
+                TransactionsSearchPage(
+                  initialFilters: SearchFilters(
+                    dateTimeRange: DateTimeRange(
+                      start: DateTime(now.year, now.month, now.day),
+                      end: DateTime(now.year, now.month, now.day, 23, 59, 59),
+                    ),
+                  ),
+                ),
+              ));
+    } else if (widgetPayload == "tripWidget") {
+      Future.delayed(Duration(milliseconds: 50),
+          () => pushRoute(context, TrekTravelPage()));
+    } else if (widgetPayload == "friendsWidget") {
+      Future.delayed(
+          Duration(milliseconds: 50), () => pushRoute(context, FriendsPage()));
     } else if (widgetPayload == "netWorthLaunchWidget") {
       pushRoute(
         context,
@@ -143,18 +188,13 @@ Future updateWidgetColorsAndText(BuildContext context) async {
       'widgetColorText',
       colorToHex(widgetTheme.colorScheme.onSecondaryContainer),
     );
-    await HomeWidget.updateWidget(
-      name: 'NetWorthWidgetProvider',
-    );
-    await HomeWidget.updateWidget(
-      name: 'NetWorthPlusWidgetProvider',
-    );
-    await HomeWidget.updateWidget(
-      name: 'PlusWidgetProvider',
-    );
-    await HomeWidget.updateWidget(
-      name: 'TransferWidgetProvider',
-    );
+    await updateHomeWidget('NetWorthWidgetProvider');
+    await updateHomeWidget('NetWorthPlusWidgetProvider');
+    await updateHomeWidget('PlusWidgetProvider');
+    await updateHomeWidget('TransferWidgetProvider');
+    for (String provider in spendingWidgetProviders) {
+      await updateHomeWidget(provider);
+    }
   });
 
   return;
@@ -212,12 +252,8 @@ class RenderHomePageWidgetsState extends State<RenderHomePageWidgets> {
                   'netWorthTransactionsNumber',
                   netWorthTransactionsNumber,
                 );
-                await HomeWidget.updateWidget(
-                  name: 'NetWorthWidgetProvider',
-                );
-                await HomeWidget.updateWidget(
-                  name: 'NetWorthPlusWidgetProvider',
-                );
+                await updateHomeWidget('NetWorthWidgetProvider');
+                await updateHomeWidget('NetWorthPlusWidgetProvider');
               });
 
               return const SizedBox.shrink();
